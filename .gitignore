@@ -1,0 +1,8 @@
+data/
+__pycache__/
+*.sqlite
+*.sqlite-*
+*.db
+.venv/
+.env
+brand/local.json
