@@ -1,19 +1,15 @@
 """One bounded orchestration path; real local database operations, synthetic provider."""
-import copy
 import hashlib
 import json
 import os
-import re
 import threading
 import uuid
 from pathlib import Path
 from assurance import Lab
 from cdp import LocalPlatform, UnomiPlatform, event_doc, TENANT
-from demo_profiles import PROFILES, CONTEXTS, history
-from frontier_engine import decide
+from policy import synthetic_profile, classify, commercial_decision
 from genesis_gate import GenesisGate, candidate_for
 
-PROFILE = "aisha-storage-full"
 FAULTS = {"normal", "lost_ack", "conflict", "unavailable", "no_apply", "crash"}
 class Orchestrator:
     def __init__(self, directory, platform=None):
@@ -52,13 +48,8 @@ class Orchestrator:
                 if existing["channel"] != channel:
                     raise ValueError("Session channel mismatch")
                 return sid
-            p = copy.deepcopy(PROFILES[PROFILE])
-            pid = "demo-" + sid
-            p["_id"] = pid
-            # Synthetic profile isolated per session; no contact details required.
-            p["identityMap"] = {"CRMID":[{"id":pid,"primary":True}]}
-            p.pop("personalEmail", None)
-            p["consents"]["marketing"] = {"any":{"val":"n"}}
+            p = synthetic_profile(sid)
+            pid = p["_id"]
             self.cdp.upsert_profile(p)
             db.execute("INSERT INTO sessions VALUES(?,?,?,NULL,'ready',?)", (sid,pid,scenario,channel))
         return sid
@@ -76,23 +67,6 @@ class Orchestrator:
         if not p:
             raise RuntimeError("Customer profile unavailable; no decision")
         return p
-    def _commercial(self,s,p,case):
-        # Central veto precedes every scoring call; model cannot authorize a write.
-        consent = (((p.get("consents") or {}).get("marketing") or {}).get("any") or {}).get("val") == "y"
-        svc = p.get(TENANT,{}).get("service",{})
-        if not case or case["state"] != "verified" or not case["confirmed"]:
-            return {"state":"suppressed","reason":"Resolution not verified and customer-confirmed"}
-        if not consent or not case["consent"]:
-            return {"state":"suppressed","reason":"No explicit active commercial consent"}
-        if svc.get("openCaseCount") or svc.get("openCases") or svc.get("duplicateChargeFlag") or svc.get("repeatContact7d"):
-            return {"state":"suppressed","reason":"Unresolved or disputed service"}
-        if case["commercial"] == "holdout":
-            return {"state":"holdout","reason":"Measurement holdout; no offer"}
-        ctx = dict(CONTEXTS[PROFILE], channel="chat", auth="VERIFIED")
-        result = decide(p, ctx)
-        return {"state":"recommendation" if result["decision"]=="sell" and result["offer"] else "solve_only",
-                "reason":result["rationale"],"propensity":result["propensity"],
-                "offer":result["offer"],"model_version":result["model_version"]}
     def _result(self,s,reply):
         p=self._profile(s)
         case=self.lab.snapshot(s["cid"]) if s["cid"] else None
@@ -100,7 +74,7 @@ class Orchestrator:
                 "profile":{"name":"Aisha · synthetic","plan":p[TENANT]["entitlement"]["planName"],
                            "storage_pct":p[TENANT]["usage"]["storageUsedPct"],"platform":self.cdp.key},
                 "case": {k:case[k] for k in ("id","state","attempts","confirmed","provider_effects","events","queue","owner")} if case else None,
-                "commercial":self._commercial(s,p,case)}
+                "commercial":commercial_decision(p,case)}
     def chat(self,sid,request_id,message):
         message=message.strip()
         if not message or len(message)>1000 or not request_id or len(request_id)>128:
@@ -115,22 +89,28 @@ class Orchestrator:
                 # Recompute present policy state; never replay stale consent or an old offer.
                 return self._result(s,"Duplicate delivery ignored. Current case status shown.")
             p=self._profile(s)
-            m=message.casefold()
-            if m in {"no","no offers","revoke","stop offers"}:
+            intent=classify(message)
+            if intent=="decline":
                 p["consents"]["marketing"]={"any":{"val":"n"}}
                 self.cdp.upsert_profile(p)
                 if s["cid"]: self.lab.consent(s["cid"],False)
                 reply="Understood. No offers will be made."
-            elif m in {"yes offers","show offers","yes, show offers"} and s["stage"]=="confirmed":
+            elif intent=="dispute" and s["stage"] in {"verified","confirmed"}:
+                p["consents"]["marketing"]={"any":{"val":"n"}}
+                self.cdp.upsert_profile(p)
+                self.lab.dispute(s["cid"])
+                self._set(sid,"handoff")
+                reply="I am sorry this is not resolved. Specialist assistance is required. No offers will be shown."
+            elif intent=="opt_in" and s["stage"]=="confirmed":
                 p["consents"]["marketing"]={"any":{"val":"y"}}
                 self.cdp.upsert_profile(p)
                 self.lab.consent(s["cid"],True)
                 reply="Consent recorded. I will check whether a relevant recommendation is permitted. No purchase is made."
-            elif m in {"fixed","yes","yes fixed","it works","confirmed"} and s["stage"]=="verified":
+            elif intent=="confirm" and s["stage"]=="verified":
                 self.lab.confirm(s["cid"])
                 self._set(sid,"confirmed")
                 reply="Thank you. Your issue is confirmed resolved. Would you like to see an optional storage recommendation? Reply 'yes offers' or 'no offers'."
-            elif s["stage"] in {"ready","running"} and (s["stage"]=="running" or re.search(r"\b(sync|syncing|synchroni[sz]\w*|upload|uploads)\b",m)):
+            elif s["stage"] in {"ready","running"} and (s["stage"]=="running" or intent=="sync"):
                 # One allowlisted repair, stable case ID persisted before dispatch.
                 if not s["cid"]:
                     cid=self.lab.create(s["scenario"])

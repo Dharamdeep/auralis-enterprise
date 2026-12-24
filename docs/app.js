@@ -8,4 +8,16 @@ async function start(){session=(await api('/api/start',{scenario:el('scenario').
 async function run(fn){if(busy||!online)return;busy=true;toggle();try{await fn()}catch(e){bubble('Unable to complete request: '+e.message,'agent')}finally{busy=false;toggle()}}
 async function send(message){await run(async()=>{if(!session)await start();bubble(message,'customer');const r=await api('/api/chat',{session,request_id:crypto.randomUUID(),message});bubble(r.reply,'agent');draw(r)})}
 el('form').addEventListener('submit',e=>{e.preventDefault();const m=el('message').value.trim();if(m){el('message').value='';send(m)}});el('start').onclick=()=>run(start);document.querySelectorAll('[data-msg]').forEach(b=>b.onclick=()=>send(b.dataset.msg));el('qualify').onclick=()=>run(async()=>{const r=await api('/api/genesis',{});el('genesis').textContent='Candidate '+r.state+' · not published\n'+Object.entries(r.tests).map(([k,v])=>k+': '+(v?'PASS':'FAIL')).join('\n')});
-toggle();api('/api/status').then(s=>{online=true;el('status').textContent='Actual local API connected · '+s.cdp+' CDP · Amazon Connect not yet validated';toggle()}).catch(()=>{el('status').textContent='Concept website only. To use the live chat, run the local Python backend (see README). No simulated backend response is shown.'});
+toggle();const isLocal=['localhost','127.0.0.1','::1'].includes(location.hostname);
+if(isLocal)api('/api/status').then(s=>{online=true;el('status').textContent='Actual local API connected · '+s.cdp+' CDP · Amazon Connect not yet validated';toggle()}).catch(()=>{el('status').textContent='Concept website only. To use the live chat, run the local Python backend (see README). No simulated backend response is shown.'});
+else {el('status').textContent='Public concept site · recorded backend proof above. Run the local app to use live chat.';el('chat').querySelector('.demo').hidden=true;el('chat').querySelector('.genesis').hidden=true}
+let proof=null;
+function node(tag,text,cls){let n=document.createElement(tag);n.textContent=text;if(cls)n.className=cls;return n}
+function renderProof(id){if(!proof)return;const r=proof.scenarios.find(s=>s.id===id);if(!r)return;
+document.querySelectorAll('[data-proof]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.proof===id)));
+el('proof-title').textContent=r.name;el('proof-turns').replaceChildren();for(const t of r.turns){const group=node('div','','proof-turn');group.append(node('p',t.customer,'customer bubble'),node('p',t.reply,'agent bubble'),node('small','Commercial: '+t.commercial.replaceAll('_',' ')));el('proof-turns').append(group)}
+el('proof-metrics').replaceChildren();for(const [label,value] of [['Case status',r.outcome],['Provider effects',String(r.effects)]]){const d=node('div','');d.append(node('small',label),node('strong',value));el('proof-metrics').append(d)}
+el('proof-events').replaceChildren();for(const e of r.trace)el('proof-events').append(node('li',e.event.replaceAll('_',' ')+' — '+e.detail));
+el('proof-genesis').textContent=Object.values(proof.genesis.tests).filter(Boolean).length+' / '+Object.keys(proof.genesis.tests).length+' qualification fixtures passed · review candidate only · not published.';}
+fetch('evidence.json').then(r=>{if(!r.ok)throw new Error();return r.json()}).then(r=>{proof=r;renderProof('normal')}).catch(()=>{el('proof-title').textContent='Recorded evidence unavailable; see repository tests.'});
+document.querySelectorAll('[data-proof]').forEach(b=>b.onclick=()=>renderProof(b.dataset.proof));

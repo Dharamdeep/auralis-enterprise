@@ -1,0 +1,159 @@
+{
+  "source": "Actual executable local SQLite run \u00b7 synthetic data \u00b7 not AWS",
+  "scenarios": [
+    {
+      "id": "normal",
+      "name": "Resolve and verify",
+      "outcome": "confirmed",
+      "effects": 1,
+      "commercial": "suppressed",
+      "turns": [
+        {
+          "customer": "my files are not syncing",
+          "reply": "The sync repair is verified independently. Please check your sync and reply 'fixed' if it works.",
+          "stage": "verified",
+          "commercial": "suppressed"
+        },
+        {
+          "customer": "fixed",
+          "reply": "Thank you. Your issue is confirmed resolved. Would you like to see an optional storage recommendation? Reply 'yes offers' or 'no offers'.",
+          "stage": "confirmed",
+          "commercial": "suppressed"
+        },
+        {
+          "customer": "yes offers",
+          "reply": "Consent recorded. I will check whether a relevant recommendation is permitted. No purchase is made.",
+          "stage": "confirmed",
+          "commercial": "recommendation"
+        },
+        {
+          "customer": "no offers",
+          "reply": "Understood. No offers will be made.",
+          "stage": "confirmed",
+          "commercial": "suppressed"
+        }
+      ],
+      "trace": [
+        {
+          "event": "RESERVED",
+          "detail": "Synthetic approval bound to exact case and action"
+        },
+        {
+          "event": "DISPATCH",
+          "detail": "Stable operation key: [case key]"
+        },
+        {
+          "event": "VERIFIED",
+          "detail": "Provider receipt independently reconciled"
+        },
+        {
+          "event": "CUSTOMER_CONFIRMED",
+          "detail": ""
+        },
+        {
+          "event": "COMMERCIAL_CONSENT",
+          "detail": "granted"
+        },
+        {
+          "event": "COMMERCIAL_CONSENT",
+          "detail": "revoked"
+        }
+      ]
+    },
+    {
+      "id": "lost_ack",
+      "name": "Recover a lost acknowledgement",
+      "outcome": "confirmed",
+      "effects": 1,
+      "commercial": "suppressed",
+      "turns": [
+        {
+          "customer": "my files are not syncing",
+          "reply": "The sync repair is verified independently. Please check your sync and reply 'fixed' if it works.",
+          "stage": "verified",
+          "commercial": "suppressed"
+        },
+        {
+          "customer": "fixed",
+          "reply": "Thank you. Your issue is confirmed resolved. Would you like to see an optional storage recommendation? Reply 'yes offers' or 'no offers'.",
+          "stage": "confirmed",
+          "commercial": "suppressed"
+        }
+      ],
+      "trace": [
+        {
+          "event": "RESERVED",
+          "detail": "Synthetic approval bound to exact case and action"
+        },
+        {
+          "event": "DISPATCH",
+          "detail": "Stable operation key: [case key]"
+        },
+        {
+          "event": "ACK_MISSING",
+          "detail": "Do not retry or compensate blindly"
+        },
+        {
+          "event": "VERIFIED",
+          "detail": "Provider receipt independently reconciled"
+        },
+        {
+          "event": "CUSTOMER_CONFIRMED",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "conflict",
+      "name": "Escalate conflicting evidence",
+      "outcome": "handoff",
+      "effects": 1,
+      "commercial": "suppressed",
+      "turns": [
+        {
+          "customer": "my files are not syncing",
+          "reply": "I cannot verify the repair safely. A specialist handoff is queued in this local prototype; no offers will be shown.",
+          "stage": "handoff",
+          "commercial": "suppressed"
+        },
+        {
+          "customer": "yes offers",
+          "reply": "Specialist assistance is required. No further automated changes or offers.",
+          "stage": "handoff",
+          "commercial": "suppressed"
+        }
+      ],
+      "trace": [
+        {
+          "event": "RESERVED",
+          "detail": "Synthetic approval bound to exact case and action"
+        },
+        {
+          "event": "DISPATCH",
+          "detail": "Stable operation key: [case key]"
+        },
+        {
+          "event": "ACK_MISSING",
+          "detail": "Do not retry or compensate blindly"
+        },
+        {
+          "event": "HANDOFF_QUEUED",
+          "detail": "Conflicting receipt; no blind compensation; awaiting named owner"
+        }
+      ]
+    }
+  ],
+  "genesis": {
+    "state": "qualified",
+    "tests": {
+      "blind_retry_blocked": true,
+      "conflict": true,
+      "crash": true,
+      "lost_ack": true,
+      "no_apply": true,
+      "normal": true,
+      "unavailable": true
+    },
+    "published": false
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "messageVersion":"1.0",
+  "invocationSource":"DialogCodeHook",
+  "inputMode":"Text",
+  "sessionId":"auralis-console-smoke-001",
+  "inputTranscript":"sync broken",
+  "bot":{"id":"smoke","aliasId":"smoke","name":"AuralisSupport","localeId":"en_US"},
+  "sessionState":{"originatingRequestId":"smoke-conversation","sessionAttributes":{"auralisTurn":"0"},"intent":{"name":"Support","state":"InProgress","slots":{}}}
+}

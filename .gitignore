@@ -6,3 +6,4 @@ __pycache__/
 .venv/
 .env
 brand/local.json
+dist/

@@ -1,0 +1,12 @@
+{
+  "locale":"en_US",
+  "bot":"AuralisSupport",
+  "intents":[
+    {"name":"Support","utterances":["my files are not syncing","sync broken","sync issue","upload not working","demo lost acknowledgement","demo conflicting verification","demo provider unavailable","demo safe retry"]},
+    {"name":"ConfirmRepair","utterances":["fixed","it works","yes fixed","confirmed"]},
+    {"name":"DisputeRepair","utterances":["not fixed","still broken","still not working","it did not work"]},
+    {"name":"AllowOffer","utterances":["yes offers","show offers"]},
+    {"name":"DeclineOffer","utterances":["no offers","revoke","stop offers"]}
+  ],
+  "notes":"Enable dialog hook at initial response for each intent. Attach Lambda to alias locale. Build. Validate actual turn attributes in Lex console before attaching to Connect."
+}

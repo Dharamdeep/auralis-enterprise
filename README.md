@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt
 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-On Windows set `$env:PYTHONPATH="backend"` before executing the uvicorn command without the prefix. Open http://127.0.0.1:8000. GitHub Pages serves the concept, not the Python backend. Use synthetic data only.
+On Windows set `$env:PYTHONPATH="backend"` before executing the uvicorn command without the prefix. Open http://127.0.0.1:8000. [GitHub Pages](https://dharamdeep.github.io/auralis-enterprise/) serves the concept and read-only execution evidence, not the Python backend. Use synthetic data only.
 
 1. Select successful resolution, then report a sync issue.
 2. Inspect the stable operation key (case ID), independent verification and single provider effect.
@@ -29,9 +29,9 @@ On Windows set `$env:PYTHONPATH="backend"` before executing the uvicorn command 
 
 | Layer | Implemented / tested locally | Target or not validated |
 |---|---|---|
-| Edge | Browser → FastAPI; Lex V2-shaped Lambda handler tested with HTTP adapter | Amazon Connect live chat; Lex deployed hook; real identity |
+| Edge | Browser → FastAPI; Lex V2-shaped Lambda handler tested against HTTP and sandbox-native adapters | Amazon Connect live chat; Lex deployed hook; real identity |
 | Control | Deterministic orchestration, synthetic session-scoped profiles, central default-deny commercial gate | OIDC/ABAC, policy service, LLM gateway, signed registry |
-| Execution | Auralis independent SQLite provider/case ledger, reservation, read-back, lost ack, no blind retries | Temporal/PostgreSQL cluster, outbox, fencing, provider APIs, live handoff SLA |
+| Execution | SQLite provider/case ledger, reservation/read-back; cloud CAS state machine tested with in-memory adapter (DynamoDB API shape) | Temporal/PostgreSQL cluster, outbox, fencing, provider APIs, live handoff SLA |
 | Customer intelligence | CX Growth profile schema, SQLite CDP, actual propensity model; consent fixes | Apache Unomi adapter/Compose included but not run here; Adobe AEP integration not validated |
 | Learning | Auralis Genesis declarative candidate with two confirmed cases, seven fault fixtures and semantic dedup | Real reviewers, signature/canary/retirement automation |
 
@@ -39,16 +39,21 @@ No autonomous production writes, real identity, revenue or workforce reduction i
 
 ## Apache Unomi option (no cloud)
 
-Install Docker yourself if available; images are large. Run `docker compose -f platform/docker-compose.yml up -d` then wait for the cluster to become available. Start app with `CUSTOMER_PLATFORM=unomi PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000`. Unlike the original fallback logic, this integration refuses to start when explicitly requested Unomi is unavailable. The included Compose has local-only ports and demo credentials; do not expose it. Unomi and AEP are distinct CDPs; this is an architectural analogue not an AEP equivalence or certification.
+Install Docker yourself if available; images are large. Run `docker compose -f platform/docker-compose.yml up -d` then wait for the cluster to become available. Start app with `CUSTOMER_PLATFORM=unomi PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000`. Unlike the original fallback logic, this integration refuses to start when explicitly requested Unomi is unavailable. The included Compose has local-only ports and demo credentials; do not expose it. Run `PYTHONPATH=backend python scripts/smoke_unomi.py` to verify an actual profile roundtrip and event. This workspace has no Docker runtime; the smoke test is not currently passing because Unomi is not reachable. Unomi and AEP are distinct CDPs; this is an architectural analogue not an AEP equivalence or certification.
 
 ## Amazon Connect
-See [sandbox runbook](aws/README.md). No cloud resources have been created by this project; real Connect chat remains the next validation milestone.
+See [sandbox runbook](aws/README.md). The preferred sandbox-native path is Connect → Lex → Lambda → DynamoDB, with the shared policy, execution contract, and CX Growth scoring packaged inside Lambda. It does not require a public tunnel or local backend. The cloud orchestration adapter uses conditional session writes and separate synthetic provider receipts; tested locally against a CAS fake and API-shape stub, not a real DynamoDB cluster. The two runtimes share policy/scoring and a verification contract, not a common distributed ledger. Cloud Genesis and live Unomi integration remain pending. No cloud resources have been created by this project.
+
+Build ZIP offline: `python3 aws/build_package.py`. GitHub CI uploads it as an artifact. `bash aws/deploy_sandbox.sh` defaults to package-only. Only run the explicit deployment documented in the runbook inside a verified free workshop. AWS bot and contact flow are configured manually unless the workshop permits exports/imports.
+
 
 ## Tests
 
 ```sh
 PYTHONPATH=backend:aws python -m unittest discover -s tests -v
 node --check docs/app.js
+PYTHONPATH=backend python scripts/capture_evidence.py
+python aws/build_package.py
 ```
 
 Windows: `$env:PYTHONPATH="backend;aws"` first. Dependencies are in requirements.txt.

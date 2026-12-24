@@ -191,6 +191,14 @@ class Lab:
             db.execute("UPDATE cases SET queue='oncall',deadline=? WHERE id=?", (now+60, cid))
             self.log(db, cid, "ESCALATED", "Fallback on-call queue; still unacknowledged")
 
+    def dispute(self, cid):
+        with self.tx(self.case_db) as db:
+            row=self.row(db,cid)
+            if row["state"] != "verified":
+                raise ValueError("No verified repair to dispute")
+            db.execute("UPDATE cases SET confirmed=0,consent=0 WHERE id=?",(cid,))
+            self._handoff(db,cid,"Customer reports the repair did not work")
+
     def confirm(self, cid):
         with self.tx(self.case_db) as db:
             if self.row(db, cid)["state"] != "verified":

@@ -1,15 +1,47 @@
-# Amazon Connect sandbox integration — deployment pending
-The code in lex_handler.py maps actual Lex V2-shaped chat inputs into the same HTTP orchestrator used by the local frontend. A local test exercises the full handler → API → durable synthetic provider path. It is not yet an AWS deployment.
+# Free AWS workshop: deployment runbook
+The cloud path packages Lex adapter + shared Auralis policy / verification contract + actual CX Growth scoring into one Lambda. DynamoDB stores a durable session/case ledger and a separate synthetic provider receipt. No public tunnel, API Gateway, personal account, real customer data, or external server is needed. The cloud CDP is a synthetic profile in DynamoDB, **not live Apache Unomi**; use the local Unomi option as a separate test. Genesis remains local and review-only.
 
-## Zero-spend gate
-Use only an eligible, temporary AWS-provided workshop sandbox that explicitly includes Connect, Lex, Lambda and any HTTPS bridge needed. Verify allowed services, region, expiration, and that the account is supplied by the lab, not billed to your personal account. See https://builder.aws.com/build/workshops. Do not provision against a personal paid account, enable billing, add a card, claim a number, or use an unapproved public tunnel. If Connect or networking is disallowed, stop and request a company-funded sandbox or an approved no-cost workshop. We have not verified that a particular available workshop grants all necessary permissions.
+## 0. Stop/go gate
+Use the free **Getting started with Amazon Connect Customer** workshop at https://builder.aws.com/build/workshops. Start only when ready. The environment expires after 8 hours. Verify workshop-provided account ID, region, permissions, existing resources, and Lambda execution role. If services are denied, stop and use the local demo. Never switch to a personal account or enter payment details. AWS may limit the scope of workshop roles. No deployment was executed during local development.
 
-## Proposed configuration
-1. In the workshop sandbox, use an existing Connect instance or create one only if explicitly permitted. Enable chat, not telephony. Use synthetic test customer data.
-2. Create a Lex V2 English bot and Support intent with sample utterances for sync issues, "fixed", "yes offers", "no offers". Configure a dialog code hook for each intended turn; ensure fallback behavior and re-elicitation return to the hook.
-3. Zip lex_handler.py and upload to a sandbox Lambda using Python 3.12 handler lex_handler.lambda_handler. Give only the required execution role. Set AURALIS_API_URL to an approved HTTPS backend origin, AURALIS_CONNECT_TOKEN to a unique high-entropy service credential; store out of source and rotate after session. The local browser endpoints are loopback-only. No public reverse proxy or cloud backend is currently deployed. If an approved HTTPS bridge cannot be arranged, stop here. Production should prefer private authenticated service communication, secret manager and IAM.
-4. Attach Lambda to the Lex alias/locale, grant Lex invocation permission, build the locale and associate alias with Connect. Validate the real event and stable originating request ID; the handler fails closed when absent. Confirm that Lex loops reliably for multi-turn requests.
-5. Create a chat flow with Get customer input referencing Lex. Route failure/unknown intent to a staffed test queue or explicit safe termination (no false specialist availability). Configure customer confirmation and consent turns. Test in Connect's own chat test interface.
-6. Verify duplicate delivery, loss of acknowledgement, no-sale-after-failed-repair, revocation, and repeat contact handling. Capture sanitized CloudWatch and case IDs. Terminate resources per sandbox rules, revoke temporary secrets, delete synthetic artifacts. Never use real customer information.
+## 1. Build before activating
+From repo root: `python3 aws/build_package.py` creates `dist/auralis-lex.zip`. This package supports the native Lambda Python 3.12 runtime (boto3 is included in Lambda). It contains the original license notices. `bash aws/deploy_sandbox.sh` without --apply only builds the ZIP. Repeat safely.
 
-AWS docs: https://docs.aws.amazon.com/lexv2/latest/dg/lambda-input-format.html and https://docs.aws.amazon.com/lexv2/latest/dg/contact-center-connect.html
+## 2. Provision table and Lambda (only inside verified free sandbox)
+Preferred: use the workshop's existing table/role if compatible. Otherwise create DynamoDB table `auralis-enterprise-demo`, partition key `pk` (String), on-demand; no streams, secondary indexes, or backup. Create a Python 3.12 Lambda called `auralis-enterprise-lex`, upload ZIP, handler `lex_handler.lambda_handler`, 256 MB, 12-sec timeout. Set:
+- AURALIS_TABLE = actual table name
+- AURALIS_DEMO_FAULTS = 1 (synthetic demo only)
+- BRAND_PACK = default
+
+Lambda role must permit dynamodb:GetItem and dynamodb:PutItem on the exact table ARN, and basic Lambda logging. Use the workshop-provided role; do not broaden IAM or bypass workshop restrictions. Verify role has correct table permissions. A deploy script is available if CloudShell and CLI are allowed:
+```bash
+export SANDBOX_ACCOUNT_ID=<verified-workshop-account-id>
+export SANDBOX_REGION=<workshop-region>
+export SANDBOX_LAMBDA_ROLE_ARN=<workshop-provided-role-arn>
+export CONFIRM_FREE_WORKSHOP=YES
+bash aws/deploy_sandbox.sh --apply
+```
+The script checks account ID and refuses to overwrite existing resources. It provisions only DynamoDB/Lambda; it does not grant IAM privileges or configure the bot. If it partially fails, inspect the resources and finish manually rather than blindly rerun.
+
+## 3. Prove Lambda before Lex
+Use the Lambda console Test tab and paste lex_test_event.json. Expect a verified reply and auralisTurn=1. Run same event twice: expect duplicate delivery ignored. Inspect DynamoDB: session and provider rows, one effect. Check CloudWatch sanitized logs, never upload secrets. Use a new sessionId if re-running the full journey. No real enterprise tool is called. AURALIS_PAUSE_WRITES=1 blocks new synthetic execution. 
+
+## 4. Lex V2 configuration
+Use the workshop's bot or create AuralisSupport (en_US). Add intents listed in lex_intents.json, using the sample utterances. Enable dialog code hook at initial response for each, set alias locale Lambda hook, and grant Lex invocation permission restricted to the actual bot alias (console can do this). Build bot, use Test Bot. Walk through sync broken → fixed → yes offers → no offers. Verify the Lex version passes sessionAttributes across intents: auralisTurn increments each turn. OriginatingRequestId can identify a conversation rather than a turn; the handler uses the session and counter for idempotency. Test the actual event shape; missing stable origin fails closed. If Lex doesn't invoke the hook or loop, fix bot configuration before Connect.
+
+## 5. Amazon Connect
+In the workshop Connect instance, associate Lex V2 bot alias. Create a dedicated chat flow with Get customer input → bot alias. In failure/catch-all paths, transfer to a staffed test queue if available, otherwise play a safe text message and end. Do not imply a human is available if the queue isn't staffed. Publish the flow and use the Connect chat test feature. No phone numbers or voice services. Test five separate chats:
+1. sync broken → fixed → yes offers (may be holdout; no actual transaction)
+2. sync broken → fixed → no offers
+3. demo lost acknowledgement → fixed (one provider effect)
+4. demo conflicting verification (handoff; no offer)
+5. sync broken → not fixed (handoff; no offer)
+Capture chat, Lex, Lambda and DynamoDB case evidence without secrets, real customer data or account details. Export flow JSON and bot definition if permitted. Record a real capture only after all necessary live checks succeed; no simulation represented as live.
+
+## 6. Recreate Tuesday
+Retain ZIP, exact console choices, exported configs, sanitized proof outside the sandbox. Resource IDs change in new sessions. Re-check roles and region, recreate table/function, wire bot alias and flow. Request a new free sandbox only after quota reset; allow time before leadership. Never rely on session persistence beyond 8 hours.
+
+Official references:
+- https://docs.aws.amazon.com/lexv2/latest/dg/lambda-input-format.html
+- https://docs.aws.amazon.com/lexv2/latest/dg/lambda.html
+- https://docs.aws.amazon.com/lexv2/latest/dg/contact-center-connect.html

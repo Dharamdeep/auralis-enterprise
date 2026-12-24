@@ -1,5 +1,5 @@
 """Lex V2 dialog hook adapter; no business writes or credentials in Lex.
-External HTTPS API must be reachable from Lambda. Cloud deployment not validated.
+Sandbox mode uses DynamoDB; optional HTTPS mode uses the local API via an approved bridge.
 """
 import hashlib
 import json
@@ -22,16 +22,27 @@ def handle(event, call=remote):
     session=event["sessionState"]
     intent=session["intent"]
     attrs=dict(session.get("sessionAttributes") or {})
-    # Lex originatingRequestId is the stable request key when supplied.
-    rid=session.get("originatingRequestId") or event.get("requestAttributes",{}).get("auralisRequestId")
+    # originatingRequestId can identify an entire conversation rather than a turn.
+    # Returned attributes carry a monotonic turn counter through Lex.
+    # A retry of the same input event retains the same counter.
+    origin=session.get("originatingRequestId") or (event.get("requestAttributes") or {}).get("auralisRequestId")
+    try:
+        turn=int(attrs.get("auralisTurn","0"))
+        if turn<0 or turn>=40: raise ValueError()
+    except (ValueError,TypeError):
+        origin=None; turn=0
+    bot=event.get("bot") or {}
+    scoped_sid=":".join([bot.get("id","test"),bot.get("aliasId","test"),sid])
+    rid=f"{scoped_sid}:{turn}" if origin else None
     if not rid or not msg:
         reply="A reliable request identifier or customer message was missing. Specialist assistance required."
         stage="handoff"
     else:
         try:
-            result=call({"session":sid,"request_id":hashlib.sha256(rid.encode()).hexdigest(),"message":msg})
+            result=call({"session":scoped_sid,"request_id":hashlib.sha256(rid.encode()).hexdigest(),"message":msg})
             reply=result["reply"]
             stage=result["stage"]
+            attrs["auralisTurn"]=str(max(turn+1,result.get("next_turn",0)))
             attrs["auralisCaseId"]=(result.get("case") or {}).get("id","")
             if result["commercial"]["state"]=="recommendation":
                 offer=result["commercial"].get("offer") or {}
@@ -47,4 +58,7 @@ def handle(event, call=remote):
                             "intent":intent},"messages":[{"contentType":"PlainText","content":reply}]}
 
 def lambda_handler(event, context):
+    if os.getenv("AURALIS_TABLE"):
+        from cloud_runtime import aws_chat
+        return handle(event,aws_chat)
     return handle(event)

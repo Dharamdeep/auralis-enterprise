@@ -34,6 +34,17 @@ class Integration(unittest.TestCase):
         r=self.chat(s,"no offers","4")
         self.assertEqual(r["commercial"]["state"],"suppressed")
         self.assertEqual(self.chat(s,"yes offers","3")["commercial"]["state"],"suppressed")
+    def test_dispute(self):
+        s,r=self.resolved()
+        self.chat(s,"fixed","2")
+        self.chat(s,"yes offers","3")
+        r=self.chat(s,"not fixed","4")
+        self.assertEqual(r["stage"],"handoff")
+        self.assertEqual(r["commercial"]["state"],"suppressed")
+    def test_requested_unomi_fails_closed(self):
+        from unittest.mock import patch
+        with patch.dict(os.environ,{"CUSTOMER_PLATFORM":"unomi"}),patch("orchestrator.UnomiPlatform.reachable",return_value=False):
+            with self.assertRaises(RuntimeError):Orchestrator(self.tmp.name)
     def test_lost_ack(self):
         s,r=self.resolved("lost_ack")
         self.assertEqual(r["stage"],"verified")

@@ -32,7 +32,7 @@ import importlib.abc, importlib.util, json, os, re, sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-ROOT = HERE.parent
+ROOT = HERE if (HERE / "brand" / "default.json").is_file() else HERE.parent
 DEFAULT = ROOT / "brand" / "default.json"
 LOCAL = ROOT / "brand" / "local.json"
 
