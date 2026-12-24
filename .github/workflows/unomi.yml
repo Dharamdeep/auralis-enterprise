@@ -1,0 +1,36 @@
+name: Apache Unomi integration
+on:
+  push:
+    paths:
+      - '.github/workflows/unomi.yml'
+      - 'platform/**'
+      - 'scripts/smoke_unomi.py'
+      - 'backend/cdp.py'
+  workflow_dispatch:
+jobs:
+  unomi:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          sudo sysctl -w vm.max_map_count=262144
+          docker compose -f platform/docker-compose.yml up -d
+      - name: Wait for actual Unomi cluster
+        run: |
+          for i in {1..60}; do
+            if curl -fsS --max-time 3 -u karaf:karaf http://127.0.0.1:8181/cxs/cluster >/dev/null; then exit 0; fi
+            sleep 5
+          done
+          exit 1
+      - name: Test real CDP profile and event
+        run: PYTHONPATH=backend python scripts/smoke_unomi.py
+      - name: Capture failure diagnostics
+        if: failure()
+        run: docker compose -f platform/docker-compose.yml logs --tail=150
+      - name: Clean up ephemeral CI runtime
+        if: always()
+        run: docker compose -f platform/docker-compose.yml down -v
