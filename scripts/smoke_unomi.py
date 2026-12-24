@@ -1,5 +1,6 @@
 """Opt-in actual Unomi smoke test; exits nonzero rather than falling back."""
 import tempfile
+import time
 from orchestrator import Orchestrator
 from cdp import UnomiPlatform
 
@@ -14,7 +15,10 @@ def main():
         assert r["stage"]=="verified" and r["profile"]["platform"]=="unomi"
         p=e._session(s)["profile"]
         assert platform.get_profile(p) is not None
-        events=platform.events_for(p)
-        assert any(v["eventType"]=="auralisChatDecision" for v in events)
+        for _ in range(30):
+            events=platform.events_for(p)
+            if any(v["eventType"]=="auralisChatDecision" for v in events): break
+            time.sleep(1)
+        else: raise AssertionError("Unomi event not found after bounded indexing wait")
         print("Unomi profile + event smoke PASS (synthetic data)")
 if __name__=="__main__":main()
