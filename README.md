@@ -17,7 +17,7 @@ python -m pip install -r requirements.txt
 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-On Windows set `$env:PYTHONPATH="backend"` before executing the uvicorn command without the prefix. Open http://127.0.0.1:8000. [GitHub Pages](https://dharamdeep.github.io/auralis-enterprise/) serves the concept and read-only execution evidence, not the Python backend. Use synthetic data only.
+On Windows set `$env:PYTHONPATH="backend"` before executing the uvicorn command without the prefix. Open http://127.0.0.1:8000/technical.html for the local chat. [GitHub Pages](https://dharamdeep.github.io/auralis-enterprise/) serves the concept and read-only execution evidence, not the Python backend. Use synthetic data only.
 
 1. Select successful resolution, then report a sync issue.
 2. Inspect the stable operation key (case ID), independent verification and single provider effect.
