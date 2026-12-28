@@ -62,8 +62,9 @@ def run(ev,auto=None):
     ui=None
     if auto:
         from connect_browser import Browser
-        ui=Browser(os.getenv("AURALIS_TEST_URL",url),auto); ev["_ui"]=ui
-        enter("\nA new Chrome window has opened.\n 1. Log in to Amazon Connect there.\n 2. On the Test chat page: Test Settings > flow  %s  > Apply.\n 3. Press ENTER here, then don't touch anything. "%NAME); ui.ready()
+        ids=[f["Id"] for f in L.aws("connect","list-contact-flows",instance_id=instance)["ContactFlowSummaryList"]]
+        ui=Browser(os.getenv("AURALIS_TEST_URL",url),auto,fid,ids); ev["_ui"]=ui
+        print("\n>>> A new Chrome window has opened. LOG IN THERE. Everything else happens by itself."); ui.wait_login(); print("  ok  Logged in. Starting the chats; please don't touch anything.")
     else:
         if shutil.which("open"): subprocess.run(["open",url])
         enter("\nIn that page: Test Settings > choose the flow  %s  > Apply.\nStart your screen recording, then press ENTER here. "%NAME)
@@ -118,7 +119,7 @@ def main():
     ui=ev.pop("_ui",None)
     if ui:
         try:
-            ev["recording_starts_at"]=round(getattr(ui,"start",0),1); v=ui.finish(); dest=auto/("auralis-amazon-connect-%s.webm"%time.strftime("%H%M%S"))
+            ev["flow_choices_routed"]=ui.routed; ev["recording_starts_at"]=round(getattr(ui,"start",0),1); v=ui.finish(); dest=auto/("auralis-amazon-connect-%s.webm"%time.strftime("%H%M%S"))
             Path(v).rename(dest); ev["recording"]=dest.name; print("Recording saved: %s"%dest)
         except Exception as e: ev["recording_error"]=str(e)[:300]
     ev["finished"]=L.now(); out.write_text(L.mask(json.dumps(ev,indent=1))+"\n"); print("RESULT: "+ev["status"]); return ev["status"]!="PASS"
