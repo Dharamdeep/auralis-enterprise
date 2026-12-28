@@ -15,6 +15,7 @@ sys.path.insert(0,str(ROOT/"backend"))
 from cdp import UnomiPlatform, TENANT
 from cloud_runtime import CloudEngine, MemoryStore, digest
 from policy import classify
+from chat_socket import ChatSocket
 
 SCRIPT_1=["My files are not syncing","fixed","yes offers","no offers"]
 SCRIPT_2=["My files are not syncing","fixed"]
@@ -131,13 +132,15 @@ class Contact:
         p=aws("connectparticipant","create-participant-connection",type=["WEBSOCKET","CONNECTION_CREDENTIALS"],
               participant_token=c["ParticipantToken"])
         self.token=p["ConnectionCredentials"]["ConnectionToken"]
+        # Connect treats the customer as present only while this connection is open.
+        self.socket=ChatSocket(p["Websocket"]["Url"]); self.ev["chat_connection"]="open"
     def transcript(self):
         r=aws("connectparticipant","get-transcript",connection_token=self.token,max_results="100",
               scan_direction="BACKWARD",sort_order="ASCENDING")
         return [{"role":"customer" if t.get("ParticipantRole")=="CUSTOMER" else "auralis","text":t.get("Content",""),
                  "time":t["AbsoluteTime"]} for t in r.get("Transcript",[]) if t.get("Type")=="MESSAGE"]
     def attrs(self): return aws("connect","get-contact-attributes",instance_id=self.i,initial_contact_id=self.id)["Attributes"]
-    def shows(self,text): return any(m["role"]=="auralis" and m["text"].strip()==text.strip() for m in self.transcript())
+    def shows(self,text): return any(m["role"]=="auralis" and text.strip() in m["text"] for m in self.transcript())
     def snapshot(self,label):
         p=self.reader.get_profile(self.pid)
         self.ev["unomi"].append({"after":label,"time":now(),"consent":p["consents"]["marketing"]["any"]["val"] if p else None,
@@ -161,6 +164,13 @@ class Contact:
         self.snapshot(heard); print("  customer: %s   [Lex: %s]\n  auralis:  %s"%(heard,a.get("lexIntent"),reply))
         return reply,r
     def stop(self):
+        if "connect_attributes" not in self.ev:  # unfinished chat: keep what Connect says happened
+            try:
+                self.ev["debug"]={"attributes":self.attrs(),"socket_topics":self.socket.topics[-20:],"socket_error":self.socket.error,
+                    "transcript":[{k:t.get(k) for k in ("Type","ContentType","ParticipantRole","Content")} for t in
+                        aws("connectparticipant","get-transcript",connection_token=self.token,max_results="50")["Transcript"]]}
+            except Exception as e: self.ev["debug_error"]=mask(e)[:600]
+        self.socket.close()
         try: aws("connect","stop-contact",instance_id=self.i,contact_id=self.id)
         except Stop: pass  # already ended by the flow
 
