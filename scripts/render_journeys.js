@@ -27,14 +27,15 @@ const card=(h,p,t)=>frames.push([page(`<div class="card"><h1>${h}</h1><p>${p}</p
 card('One customer.<br>Four conversations.<br>One memory.',(rehearsal?'Rehearsal with Amazon Connect simulated.':'Real Amazon Connect chats and Amazon Lex, connected to Apache Unomi, the customer memory.'),6);
 let consent='n';
 ev.contacts.forEach((c,k)=>{
- const msgs=[['bot',c.greeting]],acts=[];let fresh=0;
+ const msgs=[['bot',c.greeting]],acts=[];let fresh=0,intent='';
  const shot=(t,typing)=>{const rows=[['Customer',ev.profile.name],['Plan',ev.profile.plan],['Storage used',ev.profile.storage_pct+'%']];
   const [h,p]=caps[k];
-  frames.push([page(`<div class="left"><h2>${esc(h)}</h2><p>${esc(p)}</p></div><div class="chat"><header>Customer chat · Amazon Connect</header><div class="msgs">${msgs.map(([w,t])=>`<div class="m ${w}"><b>${w==='c'?'Customer':'Auralis'}</b>${esc(t)}</div>`).join('')}${typing?'<div class="m">…</div>':''}</div></div>
+  frames.push([page(`<div class="left"><h2>${esc(h)}</h2><p>${esc(p)}</p></div><div class="chat"><header>Customer chat · Amazon Connect</header><div class="msgs">${msgs.map(([w,t],i)=>`<div class="m ${w}"><b>${w==='c'?'Customer':'Auralis'}${c.transcript&&/T/.test(c.transcript[i].time)?' · '+c.transcript[i].time.slice(11,19)+' UTC':''}</b>${esc(t)}</div>`).join('')}${typing?'<div class="m">…</div>':''}</div></div>
   <div class="cdp"><h3>Customer memory</h3><div class="s">Apache Unomi</div>${rows.map(r=>`<div class="row"><span>${r[0]}</span><span>${esc(r[1])}</span></div>`).join('')}<div class="row"><span>May contact about sales</span><b class="${consent==='y'?'yes':'noo'}">${consent==='y'?'Yes':'No'}</b></div>
+  <div class="row"><span>Lex understood</span><b>${esc(intent||'–')}</b></div>
   <div class="acts"><h4>What Auralis did</h4>${acts.slice(-8).map((x,i,a)=>`<div class="a ${i>=a.length-fresh?'new':''}">${esc(x)}</div>`).join('')}</div></div>`,`${k+1} of 4 · ${esc(c.title)}`),t])};
  shot(read(c.greeting)+(k?1:0));
- c.turns.forEach(t=>{fresh=0;msgs.push(['c',t.customer]);shot(read(t.customer));shot(0.9,true);msgs.push(['bot',t.auralis]);acts.push(...t.actions);fresh=t.actions.length;consent=t.unomi_consent;shot(read(t.auralis)+0.8)});
+ c.turns.forEach(t=>{fresh=0;msgs.push(['c',t.customer]);intent=t.lex_intent;shot(read(t.customer));shot(0.9,true);msgs.push(['bot',t.auralis]);acts.push(...t.actions);fresh=t.actions.length;consent=t.unomi_consent;shot(read(t.auralis)+0.8)});
 });
 const g=Object.values(ev.genesis.tests),ok=g.filter(Boolean).length;
 card(`Genesis: ${ok} of ${g.length} safety tests passed`,'Run separately on the sync repair automation. It is ready for human review, and has not been published.',6);

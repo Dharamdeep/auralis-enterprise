@@ -7,7 +7,8 @@ export AWS_PAGER="" no_proxy=127.0.0.1 NO_PROXY=127.0.0.1
 d="$HOME/.auralis-run/$REF"; mkdir -p "$d"
 curl -fsSL "https://codeload.github.com/Dharamdeep/auralis-enterprise/tar.gz/$REF" | tar -xz -C "$d" --strip-components=1 || { echo "STOP: download failed"; exit 1; }
 e="$HOME/.auralis-run/evidence-$(date +%H%M%S).json"
-echo "AURALIS LIVE RUN - about 5 minutes. Please leave this window open."
-if [ -n "${TYPE_IT:-}" ]; then python3 -u "$d/scripts/live_connect_unomi.py" "$e" --type
+echo "AURALIS LIVE RUN - please leave this window open."
+if [ -n "${NATIVE:-}" ]; then python3 -u "$d/scripts/live_native.py" "$e"
+elif [ -n "${TYPE_IT:-}" ]; then python3 -u "$d/scripts/live_connect_unomi.py" "$e" --type
 else python3 -u "$d/scripts/live_journeys.py" "$e"; fi
 command -v pbcopy >/dev/null && pbcopy < "$e" && echo ">>> Copied. Go to Claude and press Command+V."

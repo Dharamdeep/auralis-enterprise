@@ -1,0 +1,96 @@
+"""Answers chats opened in Amazon Connect's own Test chat page, for a screen recording.
+
+Connect does not expose a Test chat's text to this account, so Auralis acts on the intent
+Lex recognised, passed as a contact attribute. The next message is put on the clipboard.
+"""
+import json, shutil, subprocess, sys, time, uuid
+from datetime import datetime, timedelta, timezone
+from pathlib import Path
+import live_connect_unomi as L
+from live_journeys import SCRIPTS
+from cdp import UnomiPlatform
+from journeys import Journey
+TOPICS={"SyncIssue":"my files are not syncing","InvoiceExportIssue":"my invoice is blank","StorageUpgrade":"I need more storage",
+        "AccountLocked":"I am locked out of my account"}
+ANSWERS={"ConfirmRepair":"Yes","AllowOffer":"Yes","DeclineOffer":"No","DisputeRepair":"No"}
+NAME="Auralis-Unomi-DEMO"
+
+def flow(alias):
+    f=L.flow(alias,2); f["StartAction"]="hello"
+    f["Actions"]+=[{"Identifier":"hello","Type":"UpdateContactAttributes","Parameters":{"Attributes":{"state":"new","auralisDemo":"yes"},"TargetContact":"Current"},
+        "Transitions":{"NextAction":"wait","Errors":[{"NextAction":"sorry","ErrorType":"NoMatchingError"}],"Conditions":[]}}]
+    return json.dumps(f)
+
+def ensure_flow(instance,alias):
+    old=[f for f in L.aws("connect","list-contact-flows",instance_id=instance)["ContactFlowSummaryList"] if f.get("Name")==NAME]
+    if old:
+        L.aws("connect","update-contact-flow-content",instance_id=instance,contact_flow_id=old[0]["Id"],content=flow(alias)); return old[0]["Id"]
+    return L.aws("connect","create-contact-flow",instance_id=instance,name=NAME,type="CONTACT_FLOW",content=flow(alias),cli_error_format="json")["ContactFlowId"]
+
+def recent(instance,since):
+    end=datetime.now(timezone.utc)+timedelta(minutes=2); fmt=lambda d:d.strftime("%Y-%m-%dT%H:%M:%SZ")
+    r=L.aws("connect","search-contacts",instance_id=instance,time_range={"Type":"INITIATION_TIMESTAMP","StartTime":fmt(since),"EndTime":fmt(end)},
+            search_criteria={"Channels":["CHAT"]},sort={"FieldName":"INITIATION_TIMESTAMP","Order":"DESCENDING"},max_results="20")
+    return [c["Id"] for c in r.get("Contacts",[])]
+
+def attrs(instance,cid): return L.aws("connect","get-contact-attributes",instance_id=instance,initial_contact_id=cid)["Attributes"]
+def clip(text):
+    if shutil.which("pbcopy"): subprocess.run(["pbcopy"],input=text.encode())
+def enter(text):
+    with open("/dev/tty","w") as t: t.write(text); t.flush()
+    with open("/dev/tty") as t: t.readline()
+
+def run(ev):
+    writer,reader=UnomiPlatform(timeout=15),UnomiPlatform(timeout=15)
+    if not reader.reachable(): raise L.Stop("Unomi did not answer. Is Docker running?")
+    writer.prepare()
+    i=[x for x in L.aws("connect","list-instances")["InstanceSummaryList"] if x["InstanceStatus"]=="ACTIVE"][0]; instance=i["Id"]
+    alias=next(b["LexV2Bot"]["AliasArn"] for b in L.aws("connect","list-bots",instance_id=instance,lex_version="V2")["LexBots"] if not b["LexV2Bot"]["AliasArn"].endswith("TSTALIASID"))
+    fid=ensure_flow(instance,alias); print("  ok  Flow ready in Amazon Connect: "+NAME)
+    # Prove that a new chat can be noticed before anyone starts recording.
+    since=datetime.now(timezone.utc)-timedelta(minutes=1); t0=time.time()
+    probe=L.aws("connect","start-chat-contact",instance_id=instance,contact_flow_id=fid,participant_details={"DisplayName":"Check"})["ContactId"]
+    try: L.poll(lambda:probe in recent(instance,since),60,"Amazon Connect to list a new chat")
+    finally:
+        try: L.aws("connect","stop-contact",instance_id=instance,contact_id=probe)
+        except L.Stop: pass
+    ev["notice_seconds"]=round(time.time()-t0,1); print("  ok  New chats are noticed after about %d seconds"%ev["notice_seconds"])
+    url=(i.get("InstanceAccessUrl") or "https://%s.my.connect.aws"%i["InstanceAlias"]).rstrip("/")+"/test-chat"
+    print("\nTest chat page: "+url)
+    if shutil.which("open"): subprocess.run(["open",url])
+    enter("\nIn that page: Test Settings > choose the flow  %s  > Apply.\nStart your screen recording, then press ENTER here. "%NAME)
+    customer="native-"+uuid.uuid4().hex[:12]; seen={probe}|set(recent(instance,since)); start=datetime.now(timezone.utc)-timedelta(seconds=20)
+    for k,(title,kind,lines) in enumerate(SCRIPTS):
+        j=Journey(writer,customer,uuid.uuid4().hex); greeting=j.greeting(); e={"title":title,"greeting":greeting,"turns":[]}; ev["contacts"].append(e)
+        clip(lines[0]); print("\n%d. %s\n   >> In Amazon Connect, start a new chat."%(k+1,title))
+        def find():
+            for c in recent(instance,start):
+                if c not in seen:
+                    a=attrs(instance,c)
+                    if a.get("auralisDemo")=="yes" and a.get("state")=="new": return c
+        cid=L.poll(find,240,"a new chat in Amazon Connect"); seen.add(cid); e["contact_id"]=cid
+        put=lambda reply,state:L.aws("connect","update-contact-attributes",instance_id=instance,initial_contact_id=cid,attributes={"reply":reply,"state":state,"customerPlatform":"unomi"})
+        put(greeting,"ready"); print("   Auralis: %s\n   >> Press Command+V then ENTER in the chat."%greeting)
+        n,misses,done=0,0,False
+        while not done:
+            a=L.poll(lambda:(lambda a:a if a.get("state")=="waiting" else None)(attrs(instance,cid)),240,"your next message")
+            intent=a.get("lexIntent",""); text=(TOPICS if n==0 else ANSWERS).get(intent)
+            if text is None or (n==0 and intent!={"repair":"SyncIssue","genesis":"InvoiceExportIssue","opportunity":"StorageUpgrade","specialist":"AccountLocked"}[kind]):
+                misses+=1
+                if misses>3: raise L.Stop("Lex kept returning "+intent)
+                clip(lines[n]); put("Sorry, I didn't quite catch that. Could you say it another way?","ready"); print("   (Lex heard %s; paste again)"%intent); continue
+            r=j.respond(text); done=r["done"]; n+=1
+            if done and k+1<len(SCRIPTS): clip(SCRIPTS[k+1][2][0])
+            elif not done and n<len(lines): clip(lines[n])
+            put(r["reply"],"end" if done else "ready")
+            e["turns"].append({"lex_intent":intent,"auralis":r["reply"],"actions":r["actions"],"unomi_consent":reader.get_profile(j.pid)["consents"]["marketing"]["any"]["val"]})
+            print("   Lex: %s\n   Auralis: %s"%(intent,r["reply"]))
+            print("   >> Chat finished. Close it in Amazon Connect." if done else "   >> When the reply appears: Command+V, then ENTER.")
+    ev["status"]="PASS"; time.sleep(6); print("\nAll four chats done. STOP YOUR RECORDING NOW.")
+
+def main():
+    out=Path(sys.argv[1]); ev={"status":"FAIL","started":L.now(),"contacts":[],"scope":"Native Amazon Connect Test chat, real Lex, real Unomi. Auralis on a local computer. Sample customer, simulated repair."}
+    try: run(ev)
+    except Exception as e: ev["error"]=L.mask("%s: %s"%(type(e).__name__,e)); print("STOPPED: "+ev["error"])
+    ev["finished"]=L.now(); out.write_text(L.mask(json.dumps(ev,indent=1))+"\n"); print("RESULT: "+ev["status"]); return ev["status"]!="PASS"
+if __name__=="__main__": sys.exit(main())
