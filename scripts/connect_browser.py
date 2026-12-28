@@ -7,7 +7,7 @@ BUBBLE="""()=>{const b=[...document.querySelectorAll('button,[role=button]')].fi
 class Browser:
     def __init__(self,url,folder):
         self.pw=sync_playwright().start(); test=os.getenv("AURALIS_TEST_BROWSER")
-        self.b=self.pw.chromium.launch(headless=bool(test),**({} if test else {"channel":"chrome"}))
+        self.b=self.pw.chromium.launch(headless=bool(test),**({"executable_path":test} if test else {"channel":"chrome"}))
         size={"width":1440,"height":900}; self.t0=time.time()
         self.c=self.b.new_context(viewport=size,record_video_dir=str(folder),record_video_size=size); self.p=self.c.new_page(); self.url=url
         try: self.p.goto(url,timeout=45000)
