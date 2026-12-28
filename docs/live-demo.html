@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Live demo: Amazon Connect + Apache Unomi — Auralis Enterprise</title><meta name="description" content="Watch Auralis, an agentic customer operations layer, work inside Amazon Connect with live Apache Unomi customer memory. Explained step by step in plain language."><link rel="stylesheet" href="leadership.css?v=20261228"><link rel="stylesheet" href="live-demo.css?v=1"></head>
+<body class="leadership live-page">
+<header class="site-header"><a class="brand" href="index.html"><span class="brand-icon">A</span><span>AURALIS<small>ENTERPRISE</small></span></a><nav aria-label="Main navigation"><a href="#video">Video</a><a href="#why">Why</a><a href="#architecture">Architecture</a><a href="#steps">Step by step</a><a href="#journeys">Four journeys</a><a href="#real">What is live</a></nav><a class="header-cta" href="index.html">Main site <span>↗</span></a></header>
+<main>
+<section class="section ld-hero"><span class="kicker"><i></i> Live Amazon Connect · Live Amazon Lex · Live Apache Unomi</span>
+<h1>An agentic workforce that remembers, resolves and asks permission.</h1>
+<p class="lede">A customer types a problem in Amazon Connect. Auralis understands it, looks up who they are, takes the next approved step, checks the result and remembers it for next time. No ticket numbers, and no repeating the story.</p></section>
+
+<section class="section ld-video" id="video"><div class="section-heading"><h2>Watch it happen in Amazon Connect</h2><p class="section-desc">This is a recording of the real Amazon Connect screen. The subtitles explain what is happening behind each message.</p></div>
+<div class="native-demo-frame"><div class="demo-window-bar"><span>Amazon Connect · screen recording</span><span class="demo-window-status recorded"><i></i> 28 December 2026</span></div>
+<!--VIDEO--></div>
+<!--CHAPTERS-->
+</section>
+
+<section class="section" id="why"><div class="section-heading"><h2>What we set out to do</h2><p class="section-desc">Most chatbots answer a question and forget the customer. We wanted to show a closed loop: one conversation that goes from intent to outcome, and leaves the business knowing more than before.</p></div>
+<div class="ld-pairs">
+<div><h3>Usual support chat</h3><ul><li>Asks for a case number</li><li>Sends a help article</li><li>Forgets you when the chat ends</li><li>Pushes an offer at any moment</li></ul></div>
+<div class="good"><h3>Auralis</h3><ul><li>Recognises the customer and their history</li><li>Runs an approved fix and checks that it worked</li><li>Remembers the outcome for the next chat</li><li>Asks first, and respects a "no"</li></ul></div></div></section>
+
+<section class="section" id="architecture"><div class="section-heading"><h2>The architecture, in one picture</h2><p class="section-desc">Four parts, each with one job. Think of a well-run front desk: someone who greets, someone who listens, someone who decides, and a very good memory.</p></div>
+<div class="ld-arch" role="img" aria-label="The customer chats with Amazon Connect. Connect passes the message to Amazon Lex, which finds the intent. Auralis decides the next step, reading and writing customer memory in Apache Unomi. The reply returns to the customer through Amazon Connect.">
+<div class="ld-node who"><small>Customer</small><strong>Types a message</strong><p>In everyday words</p></div>
+<div class="ld-link"><span>message</span><b></b><span>reply</span></div>
+<div class="ld-zone"><em>AWS cloud</em>
+<div class="ld-node"><small>The front desk</small><strong>Amazon Connect</strong><p>Runs the chat and the contact flow</p></div>
+<div class="ld-down"><span>text ↓</span><span>↑ intent</span></div>
+<div class="ld-node"><small>The listener</small><strong>Amazon Lex</strong><p>Turns words into intent</p></div></div>
+<div class="ld-link"><span>intent</span><b></b><span>next reply</span></div>
+<div class="ld-zone core"><em>Auralis agentic layer</em>
+<div class="ld-node"><small>The decision maker</small><strong>Auralis orchestrator</strong><p>Policy, repair, assurance, Genesis, growth</p></div>
+<div class="ld-down"><span>new facts ↓</span><span>↑ context</span></div>
+<div class="ld-node"><small>The memory</small><strong>Apache Unomi</strong><p>Customer data platform: profile, history, consent</p></div></div></div>
+<p class="architecture-note">For this demo, the Auralis layer and Unomi ran on a local computer connected to Amazon Connect, because the temporary AWS workshop did not allow servers or functions. In production, Auralis would run inside the cloud account.</p></section>
+
+<section class="section" id="steps"><div class="section-heading"><h2>What happens after each message</h2><p class="section-desc">This loop runs on every turn of the conversation.</p></div>
+<ol class="ld-steps">
+<li><h3>Engage</h3><p>Amazon Connect receives the message on the customer channel.</p></li>
+<li><h3>Understand</h3><p>Amazon Lex uses natural-language understanding to find the intent. "My files stopped syncing" becomes <code>SyncIssue</code>.</p></li>
+<li><h3>Remember</h3><p>Auralis reads the customer's live profile from Apache Unomi: plan, storage used, past issues and permissions.</p></li>
+<li><h3>Decide</h3><p>The orchestrator picks the next best action within approved guardrails: repair, guide, ask, or bring in a person.</p></li>
+<li><h3>Act and assure</h3><p>It runs the approved step once, then checks the result separately before saying it is fixed.</p></li>
+<li><h3>Learn</h3><p>The outcome and any consent go back to Unomi. If Unomi cannot be reached, Auralis stops rather than guessing.</p></li></ol></section>
+
+<section class="section" id="journeys"><div class="section-heading"><h2>Four journeys, one customer</h2><p class="section-desc">Aisha, a sample customer, comes back four times. Each chat starts with what the last one taught us.</p></div>
+<div class="ld-journeys">
+<article><h3>1. Recovery and repair</h3><blockquote>My project files stopped syncing this morning.</blockquote><p>Auralis finds a stalled sync job, restarts it, checks it and asks Aisha to confirm. Only then does it mention that her storage is full.</p><dl><dt>Shows</dt><dd>Autonomous resolution with assurance</dd><dt>Saved</dt><dd>Fix confirmed, storage interest, permission</dd></dl></article>
+<article><h3>2. Automation Genesis</h3><blockquote>Every time I download the PDF it opens as a blank page.</blockquote><p>There is no approved fix yet, so Auralis guides her. When it works, the steps become a candidate for a new automation. A person reviews it before any use.</p><dl><dt>Shows</dt><dd>A workforce that learns, with a human in the loop</dd><dt>Saved</dt><dd>Candidate for review, permission withdrawn</dd></dl></article>
+<article><h3>3. Sales opportunity</h3><blockquote>Our team has grown and we're running out of storage.</blockquote><p>Auralis spots buying intent, but remembers she said no to contact. It asks again before recording a lead.</p><dl><dt>Shows</dt><dd>Consent-aware, personalised growth</dd><dt>Saved</dt><dd>Opportunity lead with new permission</dd></dl></article>
+<article><h3>4. Specialist review</h3><blockquote>I'm locked out of my account.</blockquote><p>Account access needs an identity check. Auralis changes nothing, and records the request for a person along with her history.</p><dl><dt>Shows</dt><dd>Guardrails and knowing when to stop</dd><dt>Saved</dt><dd>Specialist request, offers paused</dd></dl></article></div></section>
+
+<section class="section" id="agentic"><div class="section-heading"><h2>Why we call it agentic</h2><p class="section-desc">An agent does more than talk. It senses, reasons over context, acts, checks its work and learns. Auralis coordinates those capabilities as one digital workforce.</p></div>
+<div class="ld-terms"><p><strong>Agentic orchestration</strong> One coordinator picks the right capability for each step.</p><p><strong>Real-time Customer 360</strong> The live profile shapes every decision, not a nightly report.</p><p><strong>Policy guardrails</strong> It acts only within what the business has approved.</p><p><strong>Closed-loop assurance</strong> "Done" means checked, and confirmed by the customer.</p><p><strong>Automation Genesis</strong> Solved problems become candidates for tomorrow's automation.</p><p><strong>Human in the loop</strong> People approve new automations and handle sensitive cases.</p></div>
+<p class="architecture-note">In this version Auralis decides with explicit, auditable rules, not a generative AI model. The language understanding comes from Amazon Lex. That keeps every decision explainable.</p></section>
+
+<section class="section" id="real"><div class="section-heading"><h2>What is live, and what is simulated</h2><p class="section-desc">The conversation, the intent and the memory are real. The business systems behind them are stand-ins.</p></div>
+<div class="ld-table"><table><thead><tr><th scope="col">Part</th><th scope="col">In this demo</th><th scope="col">Detail</th></tr></thead><tbody>
+<tr><td>Amazon Connect chat</td><td><span class="tag live">Live</span></td><td>Real instance and published contact flow in a temporary AWS workshop</td></tr>
+<tr><td>Amazon Lex intent</td><td><span class="tag live">Live</span></td><td>Real bot deciding the intent of each message</td></tr>
+<tr><td>Apache Unomi memory</td><td><span class="tag live">Live</span></td><td>Real profile, history and consent, read and written during the chats</td></tr>
+<tr><td>Auralis decisions</td><td><span class="tag live">Live</span></td><td>Real code, running on a local computer</td></tr>
+<tr><td>Customer and messages</td><td><span class="tag sim">Sample</span></td><td>Aisha is fictional, and her messages were scripted and typed automatically</td></tr>
+<tr><td>Sync repair</td><td><span class="tag sim">Simulated</span></td><td>Runs against a stand-in service, not a real storage provider</td></tr>
+<tr><td>Lead, new automation, specialist</td><td><span class="tag rec">Recorded</span></td><td>Saved in Unomi for people to review. Nothing was sent, sold or published</td></tr></tbody></table></div></section>
+
+<section class="section" id="next"><div class="section-heading"><h2>From demo to pilot</h2><p class="section-desc">The conversation, the intent and the memory are proven together. A pilot would add three things: run Auralis in the cloud account, connect one real repair system, and send approved leads to the CRM.</p></div><div class="hero-actions"><a class="button primary" href="index.html#live-demo">See the first demo</a><a class="button secondary" href="architecture.html">Full architecture</a><a class="button secondary" href="https://github.com/Dharamdeep/auralis-enterprise">Source code ↗</a></div></section>
+</main><footer><div><a class="brand" href="index.html"><span class="brand-icon">A</span><span>AURALIS<small>ENTERPRISE</small></span></a><p>Autonomous agentic workforce · resolution · assurance · growth intelligence</p></div><div class="footer-links"><a href="index.html">Main site</a><a href="architecture.html">Architecture</a><small>Sample customer data only</small></div></footer></body></html>
