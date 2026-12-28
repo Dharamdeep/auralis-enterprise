@@ -48,13 +48,15 @@ def run(ev,auto=None):
     alias=next(b["LexV2Bot"]["AliasArn"] for b in L.aws("connect","list-bots",instance_id=instance,lex_version="V2")["LexBots"] if not b["LexV2Bot"]["AliasArn"].endswith("TSTALIASID"))
     fid=ensure_flow(instance,alias); print("  ok  Flow ready in Amazon Connect: "+NAME)
     # Prove that a new chat can be noticed before anyone starts recording.
-    since=datetime.now(timezone.utc)-timedelta(minutes=1); t0=time.time()
-    probe=L.aws("connect","start-chat-contact",instance_id=instance,contact_flow_id=fid,participant_details={"DisplayName":"Check"})["ContactId"]
-    try: L.poll(lambda:probe in recent(instance,since),60,"Amazon Connect to list a new chat")
-    finally:
-        try: L.aws("connect","stop-contact",instance_id=instance,contact_id=probe)
-        except L.Stop: pass
-    ev["notice_seconds"]=round(time.time()-t0,1); print("  ok  New chats are noticed after about %d seconds"%ev["notice_seconds"])
+    since=datetime.now(timezone.utc)-timedelta(minutes=1); probe=None
+    if not auto:
+        t0=time.time()
+        probe=L.aws("connect","start-chat-contact",instance_id=instance,contact_flow_id=fid,participant_details={"DisplayName":"Check"})["ContactId"]
+        try: L.poll(lambda:probe in recent(instance,since),60,"Amazon Connect to list a new chat")
+        finally:
+            try: L.aws("connect","stop-contact",instance_id=instance,contact_id=probe)
+            except L.Stop: pass
+        ev["notice_seconds"]=round(time.time()-t0,1); print("  ok  New chats are noticed after about %d seconds"%ev["notice_seconds"])
     url=(i.get("InstanceAccessUrl") or "https://%s.my.connect.aws"%i["InstanceAlias"]).rstrip("/")+"/test-chat"
     print("\nTest chat page: "+url)
     ui=None
@@ -65,7 +67,7 @@ def run(ev,auto=None):
     else:
         if shutil.which("open"): subprocess.run(["open",url])
         enter("\nIn that page: Test Settings > choose the flow  %s  > Apply.\nStart your screen recording, then press ENTER here. "%NAME)
-    customer="native-"+uuid.uuid4().hex[:12]; seen={probe}|set(recent(instance,since)); start=datetime.now(timezone.utc)-timedelta(seconds=20)
+    customer="native-"+uuid.uuid4().hex[:12]; seen=set(ui.contacts()) if ui else {probe}|set(recent(instance,since)); start=datetime.now(timezone.utc)-timedelta(seconds=20)
     for k,(title,kind,lines) in enumerate(SCRIPTS):
         j=Journey(writer,customer,uuid.uuid4().hex)
         L.poll(lambda:sum(x["eventType"]=="auralisJourney" for x in reader.events_for(j.pid,limit=100))==k,30,"Unomi to store the last chat")
@@ -75,11 +77,12 @@ def run(ev,auto=None):
         clip(lines[0]); print("\n%d. %s\n   >> In Amazon Connect, start a new chat."%(k+1,title) if not ui else "\n%d. %s"%(k+1,title))
         if ui: ui.open_chat()
         def find():
-            for c in recent(instance,start):
+            for c in (ui.contacts() if ui else recent(instance,start)):
                 if c not in seen:
-                    a=attrs(instance,c)
+                    try: a=attrs(instance,c)
+                    except L.Stop: continue  # an ID from elsewhere on the page
                     if a.get("auralisDemo")=="yes" and a.get("state")=="new": return c
-        cid=L.poll(find,240,"a new chat in Amazon Connect"); seen.add(cid); e["contact_id"]=cid
+        cid=L.poll(find,90 if ui else 240,"a new chat in Amazon Connect (IDs seen on the page: %d)"%(len(ui.ids) if ui else 0)); seen.add(cid); e["contact_id"]=cid
         put=lambda reply,state:L.aws("connect","update-contact-attributes",instance_id=instance,initial_contact_id=cid,attributes={"reply":reply,"state":state,"customerPlatform":"unomi"})
         put(greeting,"ready"); print("   Auralis: %s\n   %s"%(greeting,"" if ui else ">> Press Command+V then ENTER in the chat."))
         if ui: ui.sees(greeting); ui.pause(2); ui.say(lines[0])

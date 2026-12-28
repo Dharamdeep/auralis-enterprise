@@ -1,17 +1,32 @@
 """Drives and records Amazon Connect's Test chat page. The person logs in; no password is read."""
-import os, time
+import os, re, time
 from playwright.sync_api import sync_playwright
 BUBBLE="""()=>{const b=[...document.querySelectorAll('button,[role=button]')].filter(e=>{const r=e.getBoundingClientRect(),s=getComputedStyle(e);
  return r.width>=36&&r.width<=90&&Math.abs(r.width-r.height)<6&&(parseFloat(s.borderRadius)>=r.width/2.3||s.borderRadius.includes('%'))&&s.visibility!=='hidden'});
  b.sort((x,y)=>y.getBoundingClientRect().bottom-x.getBoundingClientRect().bottom);return b[0]||null}"""
+CONTACT=re.compile(r'ContactId\\*"\s*:\s*\\*"([\w-]{2,36})')
 class Browser:
     def __init__(self,url,folder):
         self.pw=sync_playwright().start(); test=os.getenv("AURALIS_TEST_BROWSER")
         self.b=self.pw.chromium.launch(headless=bool(test),**({"executable_path":test} if test else {"channel":"chrome"}))
         size={"width":1440,"height":900}; self.t0=time.time()
-        self.c=self.b.new_context(viewport=size,record_video_dir=str(folder),record_video_size=size); self.p=self.c.new_page(); self.url=url
+        self.c=self.b.new_context(viewport=size,record_video_dir=str(folder),record_video_size=size); self.url=url
+        # The page's own traffic names the chat it opened; only contact IDs are kept.
+        self.responses=[]; self.ids=[]
+        self.c.on("response",lambda r:self.responses.append(r) if r.request.resource_type in ("xhr","fetch") else None)
+        self.c.on("page",lambda p:p.on("websocket",lambda w:w.on("framereceived",lambda d:self._note(d))))
+        self.p=self.c.new_page()
         try: self.p.goto(url,timeout=45000)
         except Exception: pass  # a login redirect can interrupt loading
+    def _note(self,data):
+        for i in CONTACT.findall(data if isinstance(data,str) else data.decode(errors="ignore")):
+            if i not in self.ids: self.ids.append(i)
+    def contacts(self):
+        self.p.wait_for_timeout(200); batch,self.responses=self.responses,[]
+        for r in batch:
+            try: self._note(r.text())
+            except Exception: continue
+        return self.ids[::-1]
     def _first(self,make):
         for f in self.p.frames:
             try:
@@ -31,7 +46,7 @@ class Browser:
         pages=[p for p in self.c.pages if "test-chat" in p.url]
         if pages: self.p=pages[-1]
         else: self.p.goto(self.url,timeout=45000)
-        self.p.bring_to_front(); self.p.wait_for_timeout(1500); self.start=time.time()-self.t0
+        self.p.bring_to_front(); self.p.wait_for_timeout(1500); self.start=time.time()-self.t0; self.contacts()
     def _bubble(self):
         l=self._first(lambda f:f.locator("#amazon-connect-open-widget-button,[id*='open-widget' i],button[aria-label*='open chat' i],button[aria-label*='start chat' i]"))
         if l: return l
