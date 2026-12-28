@@ -1,0 +1,85 @@
+{
+  "status": "PASS",
+  "platform": "Apache Unomi",
+  "data": "synthetic",
+  "profile_id": "demo-7d552ad41115440e90cc2c08d2de8c49",
+  "plan": "Photography 20GB",
+  "storage_pct": 100,
+  "prior_history_count": 1,
+  "customer": "My files are not syncing and my storage is full. Can you help me?",
+  "repair_reply": "The sync repair is verified independently. Please check your sync and reply 'fixed' if it works.",
+  "repair_verified": true,
+  "customer_confirmed": true,
+  "before_consent": "n",
+  "consent_after_opt_in": "y",
+  "commercial_result": "recommendation",
+  "offer": {
+    "type": "Upsell",
+    "value": 120,
+    "estimated_value": "$120",
+    "value_note": "more, every year",
+    "recommended_action": "Upgrade to Photography plan with 1TB storage \u2014 $19.99/mo, activates immediately and restores sync today.",
+    "why": "Storage at 100% of 20GB.",
+    "trial": false,
+    "offer": {
+      "from": {
+        "product": "Photography 20GB",
+        "cloud": "Studio Cloud",
+        "code": "PHOTO_20GB",
+        "annual": 119.88
+      },
+      "to": [
+        {
+          "product": "Photography 1TB",
+          "cloud": "Studio Cloud",
+          "code": "PHOTO_1TB",
+          "annual": 239.88
+        }
+      ],
+      "crosses_cloud": false,
+      "note": ""
+    }
+  },
+  "consent_after_revocation": "n",
+  "next_contact_consent": "n",
+  "next_contact_offer": "suppressed",
+  "history": [
+    {
+      "type": "auralisChatDecision",
+      "timestamp": "2026-12-28T09:34:07Z",
+      "stage": "confirmed",
+      "commercial": "suppressed"
+    },
+    {
+      "type": "auralisChatDecision",
+      "timestamp": "2026-12-28T09:34:06Z",
+      "stage": "verified",
+      "commercial": "suppressed"
+    },
+    {
+      "type": "auralisChatDecision",
+      "timestamp": "2026-12-28T09:34:06Z",
+      "stage": "confirmed",
+      "commercial": "suppressed"
+    },
+    {
+      "type": "auralisChatDecision",
+      "timestamp": "2026-12-28T09:34:06Z",
+      "stage": "confirmed",
+      "commercial": "suppressed"
+    },
+    {
+      "type": "auralisChatDecision",
+      "timestamp": "2026-12-28T09:34:06Z",
+      "stage": "confirmed",
+      "commercial": "recommendation"
+    },
+    {
+      "type": "productUsage.storageThreshold",
+      "timestamp": "2026-12-28T09:34:03Z",
+      "stage": null,
+      "commercial": null
+    }
+  ],
+  "limitations": "Actual Unomi REST read/write and history. Synthetic customer and repair provider. Next contact is an independent context read; no live Amazon Connect linkage or CRM lead creation."
+}
