@@ -44,20 +44,29 @@ class Browser:
             self.p.wait_for_timeout(300)
     def box(self): return self._first(lambda f:f.locator("textarea,[contenteditable=true],input[placeholder*='message' i]"))
     def wait_login(self):
-        """Carry on by itself once the Test chat page is showing after login."""
-        home=self.url.split("/test-chat")[0]; end=time.time()+420; tried=0
+        """Start when the person presses ENTER, or as soon as the Test chat page is showing."""
+        import threading
+        pressed=threading.Event()
+        def key():
+            try:
+                with open("/dev/tty") as t: t.readline()
+                pressed.set()
+            except OSError: pass
+        threading.Thread(target=key,daemon=True).start(); end=time.time()+420; shown=0
         while time.time()<end:
             for p in self.c.pages:
-                if p.url.startswith(home) and "login" not in p.url and "auth" not in p.url:
-                    self.p=p
-                    if self._first(lambda f:f.get_by_text("Test Settings")):
-                        p.bring_to_front(); p.wait_for_timeout(1500); self.start=time.time()-self.t0; self.contacts(); return
-                    if "/test-chat" not in p.url and time.time()-tried>12:
-                        tried=time.time(); p.wait_for_timeout(2500)
-                        try: p.goto(self.url,timeout=30000)
-                        except Exception: pass
-            self.c.pages[-1].wait_for_timeout(700)
-        raise RuntimeError("Login was not completed in 7 minutes")
+                self.p=p
+                shown=shown+1 if self._first(lambda f:f.get_by_text("Test Settings")) else 0
+                if pressed.is_set() or shown>=4: break
+            if pressed.is_set() or shown>=4: break
+            self.c.pages[-1].wait_for_timeout(600)
+        else: raise RuntimeError("Login was not completed in 7 minutes")
+        if not self._first(lambda f:f.get_by_text("Test Settings")):
+            try: self.p.goto(self.url,timeout=30000)
+            except Exception: pass
+            self._wait(lambda:self._first(lambda f:f.get_by_text("Test Settings")),20)
+        self.p.bring_to_front(); self.start=time.time()-self.t0; self.contacts()
+        self.notes=["pages=%s"%[p.url.split("?")[0] for p in self.c.pages],"frames=%s"%[f.url.split("?")[0] for f in self.p.frames][:12]]
     def _route(self,route):
         """Test chat starts whichever flow was last chosen; send this demo's flow instead."""
         r=route.request
@@ -67,21 +76,32 @@ class Browser:
             if body and "chat" in (r.url+body).lower() and (new!=body or self.flow in body): self.routed+=1; route.continue_(post_data=new); return
         except Exception: pass
         route.continue_()
-    def is_open(self): return self._first(lambda f:f.get_by_text("End chat",exact=True))
+    def is_open(self): return self._first(lambda f:f.get_by_text(re.compile("^\\s*End chat\\s*$",re.I))) or self._first(lambda f:f.get_by_text("Type a message"))
     def _openers(self):
         yield self._first(lambda f:f.get_by_text(re.compile("Click here to start",re.I)))
         yield self._first(lambda f:f.locator("#amazon-connect-open-widget-button,[id*='open-widget' i],button[aria-label*='chat' i]"))
         for f in self.p.frames[::-1]:
             try: yield f.evaluate_handle(BUBBLE).as_element()
             except Exception: continue
+    def _by_position(self):
+        """The round button sits just under the 'Hello there!' box, near its right edge."""
+        t=self._first(lambda f:f.get_by_text(re.compile("Click here to start",re.I)))
+        if not t: return
+        for dy in (62,78,95):
+            try:
+                t.scroll_into_view_if_needed(timeout=2000); self.p.mouse.move(700,500); self.p.mouse.wheel(0,900); self.p.wait_for_timeout(500)
+                b=t.bounding_box(); self.p.mouse.click(b["x"]+b["width"]-12,b["y"]+b["height"]+dy)
+            except Exception as e: self.notes.append("position: "+str(e)[:80]); return
+            if self._wait(self.is_open,6): return True
     def open_chat(self):
-        for _ in range(3):
+        for _ in range(2):
             if self.is_open(): return
-            for b in self._openers():
-                if not b: continue
-                try: b.scroll_into_view_if_needed(timeout=2000); b.click(timeout=3000)
-                except Exception: continue
-                if self._wait(self.is_open,9): return
+            for n,b in enumerate(self._openers()):
+                if not b: self.notes.append("opener %d not found"%n); continue
+                try: b.scroll_into_view_if_needed(timeout=2000); b.click(timeout=3000,force=True)
+                except Exception as e: self.notes.append("opener %d: %s"%(n,str(e)[:80])); continue
+                if self._wait(self.is_open,7): self.notes.append("opened by %d"%n); return
+            if self._by_position(): self.notes.append("opened by position"); return
         print("   >> PLEASE CLICK the round chat button in the Amazon Connect window."); self._wait(self.is_open,90)
     def sees(self,text):
         key=" ".join(text.split())[:45]
