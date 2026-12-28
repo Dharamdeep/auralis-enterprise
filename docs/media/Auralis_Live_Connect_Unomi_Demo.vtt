@@ -1,0 +1,88 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:06.000
+Auralis inside Amazon Connect. A real screen recording with live Amazon Connect, Amazon Lex and Apache Unomi. Four chats with one sample customer.
+
+00:00:06.000 --> 00:00:11.900
+Amazon Connect: This is the real Amazon Connect test chat page. A sample customer, Aisha, is about to start a chat.
+
+00:00:11.900 --> 00:00:19.900
+Amazon Connect: The chat opens. Behind it, Auralis checks Apache Unomi, the customer memory. Aisha is new, so there is no history yet.
+
+00:00:19.900 --> 00:00:24.700
+Customer: Aisha describes her problem in everyday words. No ticket number is needed.
+
+00:00:24.700 --> 00:00:30.900
+Amazon Lex: Amazon Lex reads the message and finds the intent: a sync problem.
+
+00:00:30.900 --> 00:00:38.700
+Auralis: Auralis reads her plan, restarts the stalled job and checks that it completed. The repair is simulated here.
+
+00:00:38.700 --> 00:00:45.100
+Assurance: A fix only counts once the customer confirms it. Aisha says it worked.
+
+00:00:45.100 --> 00:00:51.900
+Growth: Now that the problem is solved, Auralis mentions her full storage, and asks before anyone contacts her.
+
+00:00:51.900 --> 00:00:57.900
+Consent: She says yes. Her permission is saved in Unomi.
+
+00:00:57.900 --> 00:01:07.500
+Apache Unomi: A sales lead is recorded for a person to follow up. Nothing is bought or sent.
+
+00:01:07.500 --> 00:01:15.700
+Amazon Connect: Aisha comes back in a new chat. Auralis looks her up in Unomi again.
+
+00:01:15.700 --> 00:01:20.100
+Apache Unomi: It remembers! The greeting mentions the sync issue from last time.
+
+00:01:20.100 --> 00:01:25.900
+Amazon Lex: A different problem this time. Lex finds the intent: an invoice issue.
+
+00:01:25.900 --> 00:01:33.500
+Auralis: There is no approved automatic fix for this yet, so Auralis says so and guides her step by step.
+
+00:01:33.500 --> 00:01:39.700
+Assurance: Aisha confirms that the steps worked.
+
+00:01:39.700 --> 00:01:46.700
+Automation Genesis: The working steps become a candidate for a new automation. A person must review it before it is ever used.
+
+00:01:46.700 --> 00:01:52.500
+Consent: She changes her mind about sales contact.
+
+00:01:52.500 --> 00:02:02.800
+Apache Unomi: Her permission is withdrawn and the open sales lead is closed. Unomi keeps that choice for next time.
+
+00:02:02.800 --> 00:02:11.200
+Amazon Connect: A third chat. This time it is a buying question.
+
+00:02:11.200 --> 00:02:15.600
+Apache Unomi: The greeting now remembers the invoice problem too.
+
+00:02:15.600 --> 00:02:21.400
+Amazon Lex: Lex finds the intent: a storage upgrade.
+
+00:02:21.400 --> 00:02:28.800
+Auralis: Auralis uses her real-time profile. It sees her storage is full, and that she said no to contact, so it asks again.
+
+00:02:28.800 --> 00:02:34.800
+Consent: Aisha gives fresh permission.
+
+00:02:34.800 --> 00:02:44.500
+Growth: A new lead is recorded with her consent. The right offer, at the right moment, with permission.
+
+00:02:44.500 --> 00:02:55.900
+Amazon Connect: The fourth chat. Some requests should not be automated, and Auralis needs to know the difference.
+
+00:02:55.900 --> 00:03:00.300
+Apache Unomi: It remembers her interest in more storage.
+
+00:03:00.300 --> 00:03:06.100
+Amazon Lex: Lex finds the intent: a locked account.
+
+00:03:06.100 --> 00:03:22.300
+Guardrails: Account access needs an identity check, so Auralis changes nothing. It records the request for a specialist, along with her history.
+
+00:03:22.300 --> 00:03:31.300
+One conversation. One memory. A closed loop. Live: Amazon Connect chat, Amazon Lex, Apache Unomi and the Auralis decision code. Simulated: the customer, her scripted messages and the repair. Leads, the new automation and the specialist request are records for people to review.
