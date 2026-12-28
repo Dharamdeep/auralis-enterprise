@@ -27,10 +27,15 @@ jobs:
           done
           exit 1
       - name: Install evidence renderer
-        run: python -m pip install Pillow
+        run: |
+          python -m pip install Pillow imageio-ffmpeg
+          mkdir -p "$RUNNER_TEMP/auralis-bin"
+          ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/auralis-bin/ffmpeg"
+          echo "$RUNNER_TEMP/auralis-bin" >> "$GITHUB_PATH"
       - name: Test real CDP profile, consent and history
         run: PYTHONPATH=backend python scripts/smoke_unomi.py --video
       - name: Upload verified evidence and walkthrough
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: auralis-unomi-evidence
