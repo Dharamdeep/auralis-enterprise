@@ -42,7 +42,7 @@ def aws(service,op,**kw):
         cmd.append("--"+k.replace("_","-"))
         if v is not True: cmd.append(v if isinstance(v,str) else json.dumps(v))
     r=subprocess.run(cmd,capture_output=True,text=True)
-    if r.returncode: raise Stop("%s %s: %s"%(service,op,mask(r.stderr.strip())[:900]))
+    if r.returncode: raise Stop("%s %s: %s"%(service,op,mask(r.stderr.strip())[:2500]))
     return json.loads(r.stdout) if r.stdout.strip() else {}
 
 def flow(alias,wait):
@@ -61,17 +61,57 @@ def flow(alias,wait):
         act("sorry","MessageParticipant",{"Text":"A specialist is needed. No changes were made."},to("bye",[("NoMatchingError","bye")])),
         act("bye","DisconnectParticipant",{},{})]}
 
-def create_flow(instance,alias):
-    error=None
-    for wait in (2,5,10,60):
+def variant(alias,wait,wait_next,lean,plain_messages,no_target,uuids):
+    """The same flow in a different but equivalent layout; Connect's validator is stricter than its docs."""
+    f=flow(alias,wait)
+    for a in f["Actions"]:
+        t=a["Transitions"]
+        if plain_messages and a["Type"]=="MessageParticipant": t["Errors"]=[]
+        if no_target and a["Type"]=="UpdateContactAttributes": a["Parameters"].pop("TargetContact")
+        if a["Type"]=="Wait":
+            # NextAction here is the "continue while waiting" branch, which this flow does not need.
+            if wait_next is None: t.pop("NextAction")
+            else: t["NextAction"]=wait_next
+        if lean:
+            for k in ("Errors","Conditions"):
+                if k in t and not t[k]: del t[k]
+    out=json.dumps(f)
+    if uuids:
+        for a in f["Actions"]: out=out.replace('"%s"'%a["Identifier"],'"%s"'%uuid.uuid4()) if a["Identifier"]!="wait" else out.replace('"wait"','"%s"'%uuid.uuid4())
+    return out
+
+def create_flow(instance,alias,ev=None):
+    from itertools import product
+    seen=[]
+    # Longer waits first tried only once; layouts matter more than timing.
+    tries=[(w,n)+v for v in product((False,True),repeat=4) for w,n in ((2,None),(2,""),(2,"check"))]+[(w,n)+(False,)*4 for w in (10,60) for n in (None,"")]
+    for n,v in enumerate(tries):
         try:
             r=aws("connect","create-contact-flow",instance_id=instance,name="AuralisUnomiLive-"+uuid.uuid4().hex[:6],
-                  type="CONTACT_FLOW",content=json.dumps(flow(alias,wait)))
-            print("  ok  Amazon Connect accepted the new flow (wait %ss)"%wait); return r["ContactFlowId"]
+                  type="CONTACT_FLOW",content=variant(alias,*v),cli_error_format="json")
+            print("  ok  Amazon Connect accepted the new flow (layout %d, wait %ss)"%(n+1,v[0]))
+            if ev is not None: ev["flow_layout"]=list(v)
+            return r["ContactFlowId"]
         except Stop as e:
-            error=e
+            text=re.sub(r"[0-9a-f]{8}-[0-9a-f-]{27}","ID",str(e))
+            if text not in [x["problem"] for x in seen]: seen.append({"layout":list(v),"problem":text})
             if "InvalidContactFlow" not in str(e): break
-    raise error
+    if ev is not None:
+        ev["flow_problems"]=seen[:8]; ev["working_examples"]=examples(instance)
+    raise Stop("Amazon Connect rejected every layout; first reason: "+seen[0]["problem"][:500])
+
+def examples(instance):
+    """Read-only: one real example of each action type from flows this account already accepts."""
+    found={}
+    try:
+        for f in aws("connect","list-contact-flows",instance_id=instance)["ContactFlowSummaryList"]:
+            if len(found)>14: break
+            if f.get("ContactFlowType")!="CONTACT_FLOW": continue
+            c=json.loads(aws("connect","describe-contact-flow",instance_id=instance,contact_flow_id=f["Id"])["ContactFlow"]["Content"])
+            for a in c["Actions"]: found.setdefault(a["Type"],a)
+    except (Stop,KeyError,ValueError) as e: found["error"]=str(e)[:200]
+    want=("Wait","ConnectParticipantWithLexBot","Compare","UpdateContactAttributes","MessageParticipant","DisconnectParticipant","error")
+    return {k:v for k,v in found.items() if k in want}
 
 def poll(fn,seconds,what):
     end=time.time()+seconds
@@ -137,7 +177,7 @@ def run(ev,by_hand=False):
     bots=[b["LexV2Bot"]["AliasArn"] for b in aws("connect","list-bots",instance_id=instance,lex_version="V2")["LexBots"]]
     alias=next((b for b in bots if not b.endswith("TSTALIASID")),None)
     if not alias: raise Stop("No published Lex bot is connected to this instance")
-    fid=create_flow(instance,alias); customer="live-"+uuid.uuid4().hex[:12]; pid="demo-customer-"+digest(customer)[:24]
+    fid=create_flow(instance,alias,ev); customer="live-"+uuid.uuid4().hex[:12]; pid="demo-customer-"+digest(customer)[:24]
     ev.update(flow_id=fid,profile_id=pid)
     if reader.get_profile(pid) is not None: raise Stop("Customer was expected to be new")
     engine=CloudEngine(MemoryStore(),cdp=writer)

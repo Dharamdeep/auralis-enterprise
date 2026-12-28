@@ -46,7 +46,7 @@ def run(ev):
     alias=next((b["LexV2Bot"]["AliasArn"] for b in L.aws("connect","list-bots",instance_id=instance,lex_version="V2")["LexBots"]
                 if not b["LexV2Bot"]["AliasArn"].endswith("TSTALIASID")),None)
     if not alias: raise L.Stop("No published Lex bot is connected to this instance")
-    ev["flow_id"]=fid=L.create_flow(instance,alias); customer="live-"+uuid.uuid4().hex[:12]
+    ev["flow_id"]=fid=L.create_flow(instance,alias,ev); customer="live-"+uuid.uuid4().hex[:12]
     found=lambda pid:{e["_id"]:e for e in reader.events_for(pid,limit=100)}
     wrote=0
     for k,(title,kind,lines) in enumerate(SCRIPTS):
