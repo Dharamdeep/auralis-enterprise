@@ -39,10 +39,14 @@ def handle(event, call=remote):
         stage="handoff"
     else:
         try:
-            result=call({"session":scoped_sid,"request_id":hashlib.sha256(rid.encode()).hexdigest(),"message":msg})
+            payload={"session":scoped_sid,"request_id":hashlib.sha256(rid.encode()).hexdigest(),"message":msg}
+            # Set by the contact flow, never typed by the customer.
+            if attrs.get("auralisCustomerId"): payload["customer"]=attrs["auralisCustomerId"]
+            result=call(payload)
             reply=result["reply"]
             stage=result["stage"]
             attrs["auralisTurn"]=str(max(turn+1,result.get("next_turn",0)))
+            attrs["auralisCustomerPlatform"]=(result.get("profile") or {}).get("platform","")
             attrs["auralisCaseId"]=(result.get("case") or {}).get("id","")
             if result["commercial"]["state"]=="recommendation":
                 offer=result["commercial"].get("offer") or {}

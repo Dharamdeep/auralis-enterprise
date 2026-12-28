@@ -35,7 +35,7 @@ aws dynamodb create-table --table-name "$table" --attribute-definitions Attribut
 aws dynamodb wait table-exists --table-name "$table"
 aws lambda create-function --function-name "$fn" --runtime python3.12 --handler lex_handler.lambda_handler \
   --role "$SANDBOX_LAMBDA_ROLE_ARN" --zip-file fileb://dist/auralis-lex.zip \
-  --timeout 12 --memory-size 256 --environment "Variables={AURALIS_TABLE=$table,AURALIS_DEMO_FAULTS=1,BRAND_PACK=default}" \
+  --timeout 25 --memory-size 256 --environment "Variables={AURALIS_TABLE=$table,AURALIS_DEMO_FAULTS=1,BRAND_PACK=default}" \
   --tags Project=auralis-enterprise-demo --query FunctionArn
 aws lambda wait function-active-v2 --function-name "$fn"
 echo "Created table and function only. Verify role permissions, invoke test event, then configure Lex/Connect manually."

@@ -6,6 +6,7 @@ import hashlib
 import json
 import os
 import threading
+from cdp import TENANT, UnomiPlatform, event_doc
 from policy import classify, synthetic_profile, commercial_decision
 from execution_contract import require_authorization, reconcile, Outcome
 
@@ -56,21 +57,57 @@ class MemoryStore:
 FAULTS={"demo lost acknowledgement":"lost_ack","demo conflicting verification":"conflict",
         "demo provider unavailable":"unavailable","demo safe retry":"no_apply"}
 
+RETURNING={"confirmed":"Welcome back. I can see your previous repair was confirmed resolved. ",
+           "handoff":"Welcome back. I can see your previous contact needed a specialist. "}
+
 class CloudEngine:
-    def __init__(self,store,allow_faults=False,after_provider=None):
+    def __init__(self,store,allow_faults=False,after_provider=None,cdp=None):
         self.store=store
+        self.cdp=cdp  # None: synthetic profile stays inside the session record
         self.allow_faults=allow_faults
         self.after_provider=after_provider or (lambda:None)
-    def _session(self,sid):
-        return {"session":sid,"stage":"ready","profile":synthetic_profile(sid),
-                "case":None,"active":None,"requests":{}}
+    def _session(self,sid,customer=None):
+        # A stable customer key lets a later contact find the same CDP profile.
+        profile=synthetic_profile("customer-"+digest(customer)[:24] if customer else sid)
+        s={"session":sid,"stage":"ready","profile":profile,
+           "case":None,"active":None,"requests":{},"returning":None}
+        if self.cdp:
+            stored=self.cdp.get_profile(profile["_id"])
+            if stored:
+                s["profile"]=stored
+                s["returning"]=self._last_outcome(profile["_id"])
+            else:
+                self.cdp.upsert_profile(profile)
+        return s
+    def _last_outcome(self,pid):
+        for e in self.cdp.events_for(pid):
+            if e["eventType"]=="auralisChatDecision":
+                return e[TENANT].get("stage")
+        return None
+    def _refresh(self,s):
+        """The CDP is authoritative for consent; an unreadable profile stops the turn."""
+        if self.cdp:
+            p=self.cdp.get_profile(s["profile"]["_id"])
+            if not p: raise RuntimeError("Customer profile unavailable; no decision")
+            s["profile"]=p
+    def _publish(self,s,rid,result):
+        """Runs before the session commit. A retry can repeat it: the profile write is
+        idempotent and the event keeps the same _id, so readers de-duplicate on _id."""
+        if self.cdp:
+            pid=s["profile"]["_id"]
+            self.cdp.upsert_profile(s["profile"])
+            self.cdp.record_event(pid,event_doc("auralisChatDecision",pid,
+                {"case":(s["case"] or {}).get("id"),"stage":s["stage"],
+                 "commercial":result["commercial"]["state"]},channel="chat",
+                eid=digest(s["session"]+":"+rid),source="amazon-connect"))
     def _event(self,c,event,detail=""):
         c["events"].append({"event":event,"detail":detail})
     def _result(self,s,reply):
         c=s["case"]
         return {"session":s["session"],"stage":s["stage"],"reply":reply,
                 "case":copy.deepcopy(c),"commercial":commercial_decision(s["profile"],c),
-                "next_turn":len(s["requests"]),"channel":"amazon-connect","profile":{"platform":"dynamodb","name":"Synthetic Aisha"}}
+                "next_turn":len(s["requests"]),"channel":"amazon-connect","profile":{"platform":self.cdp.key if self.cdp else "dynamodb",
+                "id":s["profile"]["_id"],"name":"Synthetic Aisha"}}
     def _reserve_case(self,s,scenario):
         cid=digest("case:"+s["session"])
         c={"id":cid,"state":"inflight","attempts":1,"provider_effects":None,
@@ -124,9 +161,10 @@ class CloudEngine:
         for _ in range(12):
             rev,s=self.store.get(key)
             if s is None:
-                try: self.store.put(key,None,self._session(sid))
+                try: self.store.put(key,None,self._session(sid,payload.get("customer")))
                 except Conflict: pass
                 continue
+            self._refresh(s)
             old=s["requests"].get(rid)
             if old:
                 if old!=ih: raise ValueError("Request ID payload conflict")
@@ -178,17 +216,35 @@ class CloudEngine:
             else:
                 s["stage"]="handoff"
                 reply="Specialist assistance is required. No automated change or offer."
+            if not s["requests"] and s.get("returning"):
+                reply=RETURNING.get(s["returning"],"Welcome back. ")+reply
             s["active"]=None
             s["requests"][rid]=ih
             result=self._result(s,reply)
+            self._publish(s,rid,result)
             try:
                 self.store.put(key,rev,s)
                 return result
             except Conflict: continue
         raise RuntimeError("Concurrent requests; safe retry with same request ID")
 
+_cdp=None
+
+def unomi_from_env():
+    """Connect to Unomi only when asked, and never fall back to another store silently."""
+    global _cdp
+    if os.getenv("CUSTOMER_PLATFORM","dynamodb")!="unomi": return None
+    if _cdp is None:
+        url=os.environ["UNOMI_URL"]
+        if not url.startswith("https://") and os.getenv("UNOMI_PRIVATE_NETWORK")!="1":
+            raise ValueError("HTTPS is mandatory unless Unomi is on a private network")
+        cdp=UnomiPlatform(url,os.environ["UNOMI_USER"],os.environ["UNOMI_PASSWORD"])
+        cdp.prepare()
+        _cdp=cdp
+    return _cdp
+
 def aws_chat(payload):
     import boto3  # provided by the AWS Lambda Python runtime
     engine=CloudEngine(DynamoStore(boto3.client("dynamodb"),os.environ["AURALIS_TABLE"]),
-                       allow_faults=os.getenv("AURALIS_DEMO_FAULTS","0")=="1")
+                       allow_faults=os.getenv("AURALIS_DEMO_FAULTS","0")=="1",cdp=unomi_from_env())
     return engine.chat(payload)
