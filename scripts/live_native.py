@@ -61,7 +61,11 @@ def run(ev):
     enter("\nIn that page: Test Settings > choose the flow  %s  > Apply.\nStart your screen recording, then press ENTER here. "%NAME)
     customer="native-"+uuid.uuid4().hex[:12]; seen={probe}|set(recent(instance,since)); start=datetime.now(timezone.utc)-timedelta(seconds=20)
     for k,(title,kind,lines) in enumerate(SCRIPTS):
-        j=Journey(writer,customer,uuid.uuid4().hex); greeting=j.greeting(); e={"title":title,"greeting":greeting,"turns":[]}; ev["contacts"].append(e)
+        j=Journey(writer,customer,uuid.uuid4().hex)
+        L.poll(lambda:sum(x["eventType"]=="auralisJourney" for x in reader.events_for(j.pid,limit=100))==k,30,"Unomi to store the last chat")
+        greeting=j.greeting()
+        if k and "I can see" not in greeting: raise L.Stop("Unomi history was not used in the greeting")
+        e={"title":title,"greeting":greeting,"turns":[]}; ev["contacts"].append(e)
         clip(lines[0]); print("\n%d. %s\n   >> In Amazon Connect, start a new chat."%(k+1,title))
         def find():
             for c in recent(instance,start):
