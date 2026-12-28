@@ -1,6 +1,6 @@
 .live-page .section{padding-top:56px;padding-bottom:56px}
 .ld-hero h1{max-width:1050px;font-size:clamp(36px,4.6vw,66px)}.ld-hero .lede{max-width:760px;margin-bottom:0}.live-page .ld-hero{padding-bottom:20px}
-.ld-video video{display:block;width:100%;height:auto;background:#101c2f}.live-page .section-heading{margin-bottom:28px}
+.ld-video .native-demo-frame video{display:block;width:100%;height:auto;aspect-ratio:16/9;min-height:0;max-height:none;background:#101c2f}.live-page .section-heading{margin-bottom:28px}
 .ld-chapters{display:flex;flex-wrap:wrap;gap:10px;margin-top:18px}.ld-chapters button{border:1px solid #a9bbb5;background:#fff;border-radius:7px;padding:10px 14px;font-size:14px;font-weight:650;color:var(--ink)}.ld-chapters button:hover{background:#e3ece5}
 .ld-pairs{display:grid;grid-template-columns:1fr 1fr;gap:16px}.ld-pairs>div{padding:26px;border:1px solid var(--line);border-radius:14px;background:#fff}.ld-pairs .good{background:var(--mint);border-color:#a8d8c1}.ld-pairs ul{margin:14px 0 0;padding-left:20px}.ld-pairs li{margin:7px 0}
 .ld-arch{display:grid;grid-template-columns:minmax(150px,.7fr) 92px 1fr 92px 1fr;align-items:center;margin-bottom:22px}
