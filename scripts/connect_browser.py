@@ -16,7 +16,7 @@ class Browser:
         self.responses=[]; self.ids=[]
         self.c.on("response",lambda r:self.responses.append(r) if r.request.resource_type in ("xhr","fetch") else None)
         self.c.on("page",lambda p:p.on("websocket",lambda w:w.on("framereceived",lambda d:self._note(d))))
-        self.c.route(lambda u:'connect' in u or '127.0.0.1' in u,self._route)
+        self.c.route(lambda u:('connect' in u or '127.0.0.1' in u) and 'participant' not in u,self._route)
         self.p=self.c.new_page()
         try: self.p.goto(url,timeout=45000)
         except Exception: pass  # a login redirect can interrupt loading
@@ -111,7 +111,7 @@ class Browser:
         if b: b.click(); self.p.keyboard.type(text,delay=16)
         else:
             print("   >> PLEASE CLICK in the message box."); self.p.wait_for_timeout(7000); self.p.keyboard.type(text,delay=16)
-        self.p.wait_for_timeout(500); self.p.keyboard.press("Enter")
+        self.p.wait_for_timeout(500); self.p.keyboard.press("Enter"); self.p.wait_for_timeout(1200)
     def pause(self,s): self.p.wait_for_timeout(int(s*1000))
     def close_chat(self):
         c=self._wait(lambda:self._first(lambda f:f.get_by_role("button",name="Close",exact=True)),15)

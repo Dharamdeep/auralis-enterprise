@@ -89,7 +89,10 @@ def run(ev,auto=None):
         if ui: ui.sees(greeting); ui.pause(2); ui.say(lines[0])
         n,misses,done=0,0,False
         while not done:
-            a=L.poll(lambda:(lambda a:a if a.get("state")=="waiting" else None)(attrs(instance,cid)),240,"your next message")
+            def heard():
+                if ui: ui.pause(0.4)  # the browser's own requests only move while it is given time
+                a=attrs(instance,cid); return a if a.get("state")=="waiting" else None
+            a=L.poll(heard,60 if ui else 240,"the next message to reach Lex")
             intent=a.get("lexIntent",""); text=(TOPICS if n==0 else ANSWERS).get(intent)
             if text is None or (n==0 and intent!={"repair":"SyncIssue","genesis":"InvoiceExportIssue","opportunity":"StorageUpgrade","specialist":"AccountLocked"}[kind]):
                 misses+=1
@@ -115,7 +118,7 @@ def main():
     out=Path(sys.argv[1]); ev={"status":"FAIL","started":L.now(),"contacts":[],"scope":"Native Amazon Connect Test chat, real Lex, real Unomi. Auralis on a local computer. Sample customer, simulated repair."}
     auto=Path(sys.argv[2]) if len(sys.argv)>2 else None
     try: run(ev,auto)
-    except Exception as e: ev["error"]=L.mask("%s: %s"%(type(e).__name__,e)); print("STOPPED: "+ev["error"])
+    except (Exception,KeyboardInterrupt) as e: ev["error"]=L.mask("%s: %s"%(type(e).__name__,e)); print("STOPPED: "+ev["error"])
     ui=ev.pop("_ui",None)
     if ui:
         try:
