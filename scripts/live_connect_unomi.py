@@ -54,7 +54,7 @@ def flow(alias,wait):
             to("record",[("NoMatchingCondition","record"),("NoMatchingError","sorry")])),
         act("record","UpdateContactAttributes",{"Attributes":{"state":"waiting","lexIntent":"$.Lex.IntentName"},"TargetContact":"Current"},
             to("wait",[("NoMatchingError","sorry")])),
-        act("wait","Wait",{"TimeoutSeconds":str(wait)},to("check",[("NoMatchingError","sorry")],[("WaitCompleted","check")])),
+        act("wait","Wait",{"TimeLimitSeconds":str(wait)},to("check",[("NoMatchingError","sorry")],[("WaitCompleted","check")])),
         act("check","Compare",{"ComparisonValue":"$.Attributes.state"},
             to("wait",[("NoMatchingCondition","wait")],[("ready","ask"),("end","last")])),
         act("last","MessageParticipant",{"Text":"$.Attributes.reply"},to("bye",[("NoMatchingError","bye")])),
@@ -84,7 +84,7 @@ def create_flow(instance,alias,ev=None):
     from itertools import product
     seen=[]
     # Longer waits first tried only once; layouts matter more than timing.
-    tries=[(w,n)+v for v in product((False,True),repeat=4) for w,n in ((2,None),(2,""),(2,"check"))]+[(w,n)+(False,)*4 for w in (10,60) for n in (None,"")]
+    tries=[(w,n)+v for v in product((False,True),repeat=4) for w,n in ((2,"check"),(5,"check"))]+[(w,n)+(False,)*4 for w in (10,60) for n in ("check",)]
     for n,v in enumerate(tries):
         try:
             r=aws("connect","create-contact-flow",instance_id=instance,name="AuralisUnomiLive-"+uuid.uuid4().hex[:6],
