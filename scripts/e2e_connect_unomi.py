@@ -44,19 +44,22 @@ def main():
     _,at=c.say("My files are not syncing")
     check(at["auralisStage"]=="verified" and at["auralisCustomerPlatform"]=="unomi","repair verified, context from Unomi")
     check(consent()=="n","Unomi profile created without marketing consent")
-    c.say("fixed","ConfirmRepair"); c.say("yes offers","AllowOffer")
+    c.say("fixed","ConfirmRepair"); offer,_=c.say("yes offers","AllowOffer")
+    import time
     check(consent()=="y","opt-in read back from Unomi")
     c.say("no offers","DeclineOffer"); check(consent()=="n","withdrawal read back from Unomi")
-    import time
     for _ in range(20):
         events=[e for e in cdp.events_for(pid) if e["eventType"]=="auralisChatDecision"]
         if len({e["_id"] for e in events})==4: break
         time.sleep(1)
     check(len({e["_id"] for e in events})==4,"four decision events stored in Unomi")
+    decided=next(e[TENANT]["commercial"] for e in events if e[TENANT]["turn"]==3)
+    check(decided in {"recommendation","holdout"} and (decided=="recommendation")==("Optional recommendation" in offer),
+          "customer sees an offer only when one was decided (%s)"%decided)
     print("Contact 2 (new session, same customer)"); d=Contact(customer)
     reply,at=d.say("sync broken")
     check("Welcome back" in reply and "confirmed resolved" in reply,"second contact uses history from Unomi")
-    check(consent()=="n" and "recommendation" not in reply,"withdrawn consent still respected")
+    check(consent()=="n" and "Optional recommendation" not in reply,"withdrawn consent still respected")
     result={"status":"PASS","data":"synthetic","profile_id":pid,"contacts":[c.log,d.log],
             "events":[{"type":e["eventType"],"timestamp":e["timestamp"],"stage":e[TENANT].get("stage"),
                        "commercial":e[TENANT].get("commercial")} for e in events],

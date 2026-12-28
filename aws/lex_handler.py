@@ -50,7 +50,8 @@ def handle(event, call=remote):
             attrs["auralisCaseId"]=(result.get("case") or {}).get("id","")
             if result["commercial"]["state"]=="recommendation":
                 offer=result["commercial"].get("offer") or {}
-                name=offer.get("name") or offer.get("title")
+                target=((offer.get("offer") or {}).get("to") or [{}])[0]
+                name=offer.get("name") or offer.get("title") or target.get("product")
                 if name: reply+=" Optional recommendation: "+name+". No purchase made."
         except Exception:
             reply="I could not safely complete this request. Specialist assistance required."

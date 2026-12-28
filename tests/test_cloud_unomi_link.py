@@ -31,6 +31,22 @@ class LinkTests(unittest.TestCase):
         self.assertIn("confirmed resolved",again["reply"])
         self.assertEqual(again["commercial"]["state"],"suppressed")
         self.assertNotIn("Welcome back",self.chat("c","1","sync broken","other")["reply"])
+    def test_same_second_events_use_latest_turn(self):
+        import cdp
+        with patch.object(cdp,"iso",return_value="2026-01-01T00:00:00Z"):
+            self.chat("a","1","sync broken"); self.chat("a","2","fixed"); self.chat("a","3","not fixed")
+            self.assertIn("needed a specialist",self.chat("b","1","sync broken")["reply"])
+    def test_lex_reply_names_offer(self):
+        from lex_handler import handle
+        attrs={}; sid=0
+        for sid in range(5):  # one in ten cases is a measurement holdout
+            attrs={}
+            for text in ("sync broken","fixed","yes offers"):
+                out=handle({"sessionId":str(sid),"inputTranscript":text,"sessionState":{"originatingRequestId":"o",
+                    "sessionAttributes":attrs,"intent":{"name":"Support"}}},self.e.chat)
+                attrs=out["sessionState"]["sessionAttributes"]
+            if "Optional recommendation: Photography 1TB" in out["messages"][0]["content"]: return
+        self.fail("no reply named the offer")
     def test_external_revocation_wins(self):
         pid=self.chat("a","1","sync broken")["profile"]["id"]
         self.chat("a","2","fixed"); self.chat("a","3","yes offers")

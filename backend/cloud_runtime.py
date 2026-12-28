@@ -80,10 +80,10 @@ class CloudEngine:
                 self.cdp.upsert_profile(profile)
         return s
     def _last_outcome(self,pid):
-        for e in self.cdp.events_for(pid):
-            if e["eventType"]=="auralisChatDecision":
-                return e[TENANT].get("stage")
-        return None
+        # Timestamps have one-second resolution; the turn number breaks ties.
+        seen=[e for e in self.cdp.events_for(pid) if e["eventType"]=="auralisChatDecision"]
+        last=max(seen,key=lambda e:(e["timestamp"],e[TENANT].get("turn",0)),default=None)
+        return last[TENANT].get("stage") if last else None
     def _refresh(self,s):
         """The CDP is authoritative for consent; an unreadable profile stops the turn."""
         if self.cdp:
@@ -97,7 +97,7 @@ class CloudEngine:
             pid=s["profile"]["_id"]
             self.cdp.upsert_profile(s["profile"])
             self.cdp.record_event(pid,event_doc("auralisChatDecision",pid,
-                {"case":(s["case"] or {}).get("id"),"stage":s["stage"],
+                {"case":(s["case"] or {}).get("id"),"stage":s["stage"],"turn":len(s["requests"]),
                  "commercial":result["commercial"]["state"]},channel="chat",
                 eid=digest(s["session"]+":"+rid),source="amazon-connect"))
     def _event(self,c,event,detail=""):
