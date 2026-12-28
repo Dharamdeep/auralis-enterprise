@@ -8,7 +8,7 @@ class ChatSocket:
         if tls:
             # python.org builds on macOS ship without certificates; the system file is still verified against.
             ca="/etc/ssl/cert.pem"; raw=ssl.create_default_context(cafile=ca if os.path.exists(ca) else None).wrap_socket(raw,server_hostname=u.hostname)
-        self.s=raw; self.lock=threading.Lock(); self.closed=threading.Event(); self.topics=[]; self.error=None
+        self.s=raw; self.lock=threading.Lock(); self.closed=threading.Event(); self.topics=[]; self.messages=[]; self.error=None
         key=base64.b64encode(os.urandom(16)).decode()
         raw.sendall(("GET %s?%s HTTP/1.1\r\nHost: %s\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n"%(u.path or "/",u.query,u.netloc,key)).encode())
         head=b""
@@ -42,7 +42,10 @@ class ChatSocket:
                 if op==9: self._frame(10,data)
                 elif op==8: raise OSError("closed by server")
                 elif op==1:
-                    try: self.topics.append(json.loads(data).get("topic"))
+                    try:
+                        d=json.loads(data); self.topics.append(d.get("topic"))
+                        c=d.get("content"); c=json.loads(c) if isinstance(c,str) else c
+                        if d.get("topic")=="aws/chat" and isinstance(c,dict) and c.get("Type")=="MESSAGE": self.messages.append(c)
                     except ValueError: pass
         except OSError as e: self.error=str(e); self.closed.set()
     def _beat(self):

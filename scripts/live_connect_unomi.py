@@ -125,7 +125,7 @@ def poll(fn,seconds,what):
 class Contact:
     def __init__(self,instance,flow_id,engine,reader,pid,customer,evidence):
         self.i,self.engine,self.reader,self.pid,self.customer=instance,engine,reader,pid,customer
-        self.ev=evidence; self.n=0
+        self.ev=evidence; self.n=0; self.items=[]; self.ended=False
         c=aws("connect","start-chat-contact",instance_id=instance,contact_flow_id=flow_id,
               participant_details={"DisplayName":"Customer"},attributes={"reply":GREETING,"state":"ready"})
         self.id=c["ContactId"]; self.ev["contact_id"]=self.id
@@ -135,10 +135,17 @@ class Contact:
         # Connect treats the customer as present only while this connection is open.
         self.socket=ChatSocket(p["Websocket"]["Url"]); self.ev["chat_connection"]="open"
     def transcript(self):
-        r=aws("connectparticipant","get-transcript",connection_token=self.token,max_results="100",
-              scan_direction="BACKWARD",sort_order="ASCENDING")
+        try:
+            self.items=aws("connectparticipant","get-transcript",connection_token=self.token,max_results="100",
+              scan_direction="BACKWARD",sort_order="ASCENDING").get("Transcript",[])
+        except Stop as e:
+            # Connect closes the transcript when the chat ends; the goodbye arrived on the live connection.
+            if "AccessDenied" not in str(e) or not self.items: raise
+            known={t.get("Id") for t in self.items}
+            self.items=self.items+[t for t in list(self.socket.messages) if t.get("Id") not in known]
+            self.ended=True
         return [{"role":"customer" if t.get("ParticipantRole")=="CUSTOMER" else "auralis","text":t.get("Content",""),
-                 "time":t["AbsoluteTime"]} for t in r.get("Transcript",[]) if t.get("Type")=="MESSAGE"]
+                 "time":t["AbsoluteTime"]} for t in self.items if t.get("Type")=="MESSAGE"]
     def attrs(self): return aws("connect","get-contact-attributes",instance_id=self.i,initial_contact_id=self.id)["Attributes"]
     def shows(self,text): return any(m["role"]=="auralis" and text.strip() in m["text"] for m in self.transcript())
     def snapshot(self,label):

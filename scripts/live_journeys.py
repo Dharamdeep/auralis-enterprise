@@ -30,7 +30,10 @@ class Chat(L.Contact):
         r=self.j.respond(mine[-1]["text"])
         L.aws("connect","update-contact-attributes",instance_id=self.i,initial_contact_id=self.id,
               attributes={"reply":r["reply"],"state":"end" if r["done"] else "ready","customerPlatform":"unomi","journey":r["journey"]})
-        L.poll(lambda:self.shows(r["reply"]),90,"Connect to show the reply")
+        try: L.poll(lambda:self.shows(r["reply"]),30 if r["done"] else 90,"Connect to show the reply")
+        except L.Stop:
+            if not (r["done"] and self.ended): raise
+            self.ev["final_reply_seen"]=False  # chat closed normally, but its last message was not captured
         p=self.reader.get_profile(self.pid)
         self.ev["turns"].append({"customer":mine[-1]["text"],"lex_intent":a.get("lexIntent"),"auralis":r["reply"],"actions":r["actions"],
             "unomi_consent":p["consents"]["marketing"]["any"]["val"]})
