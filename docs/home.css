@@ -15,3 +15,4 @@
 @media(max-width:1000px){.gen ol{grid-template-columns:1fr 1fr}.ag{grid-template-columns:1fr 1fr}}
 @media(max-width:560px){.gen ol,.ag{grid-template-columns:1fr}.ar{padding:16px}.ar-core{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){.ar-box{transition:none}}
+.fullform{margin-bottom:26px;padding-left:18px;border-left:3px solid var(--gold)}.fullform strong{display:block;color:#fff;font-size:20px;letter-spacing:.16em}.leadership .home-hero .fullform p{color:#d5e6e2;font-size:19px;line-height:1.4;margin:5px 0 0;max-width:none}.fullform span{white-space:nowrap}.fullform b{color:var(--gold);font-weight:800}
