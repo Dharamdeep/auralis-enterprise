@@ -16,27 +16,30 @@ Auralis Enterprise combines [Auralis](https://github.com/Dharamdeep/auralis) wit
 
 - **[Proactive support POC](https://dharamdeep.github.io/auralis-enterprise/proactive.html)** — interactive evidence replay of event-triggered recovery, independent verification, safe handoff and repeat-signal suppression.
 
-## Proactive support — zero cloud spend
+## Proactive support — zero additional cloud spend
 
-The local engine writes synthetic product events to the existing customer-data-platform adapter and reads the customer history back to detect consecutive failures. By default the history is held in an isolated SQLite store. Three consecutive failures trigger one case-bound, pre-approved synthetic repair through the existing assurance lab. It reconciles an independent provider receipt and waits for a new, separate synthetic product check before preparing a local customer notification. A fresh failure after repair queues a specialist review rather than being suppressed as a duplicate. The public demo presents these two outcomes side by side with the journey flow. The engine prepares a notification only after both checks and suppresses commercial follow-up without customer confirmation and consent. Uncertain results are queued for specialist review; repeated delivery of the same event ID within the incident run does not trigger duplicate writes. Automation Genesis is a possible later step after a specialist confirms a new fix, not an executed part of this demo.
+A separate local sample cloud-sync application attempts to copy a real sample file. An injected stuck lock causes it to retry three times and automatically publish a structured event per attempt into an in-memory queue. A background Auralis worker consumes the events, stores and retrieves customer history (SQLite by default), deduplicates event IDs, detects the failure streak and initiates a single approved repair. It clears the lock and requests a fresh sync. The sample product independently reports the outcome and the worker verifies the file contents before preparing a notification draft. If storage is unavailable, the fresh retry fails and Auralis queues specialist review. No support chat starts the repair.
 
-Run the scenarios locally with Python (no paid APIs, AWS sandbox or external messaging required):
+Run the local POC without cloud services:
 
 ```bash
-PYTHONPATH=backend python -m proactive
-PYTHONPATH=backend python -m proactive --output docs/proactive-evidence.json
+PYTHONPATH=backend python -m event_proactive
+PYTHONPATH=backend python -m event_proactive --output docs/proactive-event-evidence.json
 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000/proactive.html to execute the isolated local scenarios. The public website replays the generated JSON; it does not execute Python remotely. Signals, provider effects and the sample customer are synthetic, notifications are not delivered, and no live proactive Amazon Connect/Unomi connector is claimed. Production requires authenticated telemetry, durable incident deduplication across runs, authorized repair adapters, and opt-in messaging.
+Open http://127.0.0.1:8000/proactive.html and click **Sync files** in the sample app. The repair starts only when the background consumer detects repeated product failure events. The GitHub Pages site replays captured local execution evidence; it does not host the Python worker. The synthetic customer, isolated toy product, local specialist queue and notification drafts are not production systems. The existing `proactive` CLI remains available for assurance fault-injection tests.
 
-For a separate, optional local Apache Unomi run, start the existing Docker Compose platform and execute:
+Optional local Unomi mode (requires the existing Docker Compose platform):
 
 ```bash
-PYTHONPATH=backend python -m proactive --scenario recovery --unomi
+PYTHONPATH=backend python -m event_proactive --unomi --scenario recovery
+AURALIS_PROACTIVE_UNOMI=1 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Or start the local web API with `AURALIS_PROACTIVE_UNOMI=1 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000`. This explicitly writes a uniquely named synthetic profile and events to the configured local Unomi instance, then reads the history back. It never silently falls back to SQLite. The optional path has not been live-tested for this proactive feature; the public site's captured execution remains SQLite.
+This writes a uniquely named synthetic profile and events to the configured local Unomi instance and reads history back without silently falling back to SQLite. The optional new event-driven Unomi path has not been live-tested. The separate recorded Amazon Connect–Unomi demonstration is unchanged.
+
+Enterprise architecture: instrument product applications or connect existing monitoring systems → authenticated event ingress → durable queue → customer/service identity correlation and customer history → Auralis policy, approved repair and independent verification → customer notification or staffed specialist queue. The current local POC uses an in-process queue, bounded demo sessions and deterministic rules, not hosted telemetry, a durable cross-process bus or deployed LLM agents. Production requires authorization, durable deduplication, secure identity mapping, independent product checks and consent-aware messaging.
 
 ## Why Auralis?
 

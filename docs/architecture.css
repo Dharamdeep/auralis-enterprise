@@ -1,0 +1,78 @@
+/* Architecture-specific responsive diagram layout.
+   All rows use the same four tracks. A missing arrow never consumes a card track. */
+.architecture-page .architecture-stack {
+  --label-width: clamp(112px, 14%, 164px);
+  --arrow-width: 28px;
+  padding: clamp(16px, 2vw, 24px);
+}
+.architecture-page .architecture-stack .stack-row {
+  display: grid;
+  grid-template-columns: var(--label-width) minmax(0, 1fr) var(--arrow-width) minmax(0, 1fr);
+  gap: 10px;
+  align-items: stretch;
+}
+.architecture-page .architecture-stack .stack-label { grid-column: 1; grid-row: 1; }
+.architecture-page .architecture-stack .stack-item:nth-child(2) { grid-column: 2; grid-row: 1; }
+.architecture-page .architecture-stack .stack-item:last-child { grid-column: 4; grid-row: 1; }
+.architecture-page .architecture-stack .stack-item:nth-child(2):last-child { grid-column: 2 / -1; }
+.architecture-page .architecture-stack .stack-arrow { grid-column: 3; grid-row: 1; }
+.architecture-page .architecture-stack .stack-item {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: clamp(12px, 1.4vw, 18px);
+}
+.architecture-page .architecture-stack .stack-down {
+  margin-left: calc(var(--label-width) + 10px);
+  padding: 3px 0;
+}
+.architecture-page .status-columns article,
+.architecture-page .architecture-roles article,
+.architecture-page .plain-flow article {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.architecture-page section[id] { scroll-margin-top: 100px; }
+
+@media (max-width: 900px) {
+  .architecture-page .architecture-stack .stack-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+  }
+  .architecture-page .architecture-stack .stack-row > .stack-label,
+  .architecture-page .architecture-stack .stack-row > .stack-item,
+  .architecture-page .architecture-stack .stack-row > .stack-arrow,
+  .architecture-page .architecture-stack .stack-row > .stack-item:nth-child(2):last-child {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  .architecture-page .architecture-stack .stack-label { align-self: start; margin-top: 4px; }
+  .architecture-page .architecture-stack .stack-arrow { transform: rotate(90deg); line-height: 1; }
+  .architecture-page .architecture-stack .stack-down { margin-left: 0; }
+  .architecture-page .status-columns,
+  .architecture-page .architecture-roles,
+  .architecture-page .plain-flow { grid-template-columns: 1fr; }
+}
+
+/* The shared navigation switches at 720px; seven links also need room on tablets. */
+@media (max-width: 900px) {
+  .architecture-page .site-header {
+    height: auto;
+    min-height: 68px;
+    padding: 13px 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .architecture-page .site-header nav {
+    order: 3;
+    flex: 0 0 100%;
+    min-width: 0;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 3px;
+    white-space: nowrap;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  .architecture-page .header-cta { padding: 8px 11px; }
+  .architecture-page section[id] { scroll-margin-top: 125px; }
+}
