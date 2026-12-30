@@ -25,7 +25,11 @@ with sync_playwright() as p:
           }))
         })""")
         assert dimensions["pageWidth"] <= dimensions["viewport"], dimensions
-        assert len(dimensions["rows"]) == 9, dimensions
+        assert len(dimensions["rows"]) == 4, dimensions
+        assert page.locator(".architecture-stack").count() == 1
+        assert page.locator("h1").inner_text() == "From a customer problem to a resolved outcome."
+        assert page.get_by_text("Two ways to start a support journey", exact=True).count() == 0
+        assert page.locator("#proactive-architecture a").get_attribute("href") == "proactive.html"
         for row in dimensions["rows"]:
             cards = row["cards"]
             for card in cards:
