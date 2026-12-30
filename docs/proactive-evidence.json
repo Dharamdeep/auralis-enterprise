@@ -1,0 +1,407 @@
+{
+  "scope": "Local executable demonstration; synthetic signals and provider; no messaging delivery.",
+  "scenarios": {
+    "recovery": {
+      "scenario": "recovery",
+      "title": "Sync works after repair",
+      "steps": [
+        {
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
+          "state": "attention"
+        },
+        {
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
+          "state": "neutral"
+        },
+        {
+          "title": "Backend repair verified",
+          "detail": "Independent provider record confirms the repair ran.",
+          "state": "success"
+        },
+        {
+          "title": "New sync succeeds",
+          "detail": "Sample product activity confirms the issue has cleared.",
+          "state": "success"
+        },
+        {
+          "title": "Customer message prepared",
+          "detail": "We noticed a sync problem and the latest check worked.",
+          "state": "success"
+        }
+      ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:05",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:10",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:15",
+          "result": "ok",
+          "phase": "after"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 3,
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 0,
+      "product_check": "ok",
+      "outcome": "Verified repair",
+      "verification": "New product check passed",
+      "notification": "Prepared locally, not sent",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "VERIFIED",
+        "PRODUCT_CHECK_PASSED"
+      ]
+    },
+    "persists": {
+      "scenario": "persists",
+      "title": "Sync still fails after repair",
+      "steps": [
+        {
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
+          "state": "attention"
+        },
+        {
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
+          "state": "neutral"
+        },
+        {
+          "title": "Backend repair verified",
+          "detail": "Independent provider record confirms the repair ran.",
+          "state": "success"
+        },
+        {
+          "title": "New sync still fails",
+          "detail": "The repair ran, but the customer's issue remains.",
+          "state": "attention"
+        },
+        {
+          "title": "Specialist review queued",
+          "detail": "No other approved fix in this demo; share the history and attempted repair.",
+          "state": "attention"
+        }
+      ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:05",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:10",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:15",
+          "result": "failed",
+          "phase": "after"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 3,
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 0,
+      "product_check": "failed",
+      "outcome": "Specialist review",
+      "verification": "New product check failed",
+      "notification": "Not prepared",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "VERIFIED",
+        "PRODUCT_CHECK_FAILED",
+        "HANDOFF_QUEUED"
+      ]
+    },
+    "uncertain": {
+      "scenario": "uncertain",
+      "title": "Repair cannot be verified",
+      "steps": [
+        {
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
+          "state": "attention"
+        },
+        {
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
+          "state": "neutral"
+        },
+        {
+          "title": "Repair response missing",
+          "detail": "Check the provider record before retrying.",
+          "state": "attention"
+        },
+        {
+          "title": "Specialist review needed",
+          "detail": "Could not confirm the backend repair.",
+          "state": "attention"
+        }
+      ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:05",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:10",
+          "result": "failed",
+          "phase": "before"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 3,
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 0,
+      "product_check": null,
+      "outcome": "Specialist review",
+      "verification": "Unavailable",
+      "notification": "Not prepared",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "ACK_MISSING",
+        "HANDOFF_QUEUED"
+      ]
+    },
+    "duplicate": {
+      "scenario": "duplicate",
+      "title": "Same alert delivered again",
+      "steps": [
+        {
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
+          "state": "attention"
+        },
+        {
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
+          "state": "neutral"
+        },
+        {
+          "title": "Repair response missing",
+          "detail": "Check the provider record before retrying.",
+          "state": "attention"
+        },
+        {
+          "title": "Backend repair verified",
+          "detail": "Independent provider record confirms the repair ran.",
+          "state": "success"
+        },
+        {
+          "title": "Repeated delivery ignored",
+          "detail": "Same event ID; no new failure or repair.",
+          "state": "neutral"
+        },
+        {
+          "title": "New sync succeeds",
+          "detail": "Sample product activity confirms the issue has cleared.",
+          "state": "success"
+        },
+        {
+          "title": "Customer message prepared",
+          "detail": "We noticed a sync problem and the latest check worked.",
+          "state": "success"
+        }
+      ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:05",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:10",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:15",
+          "result": "ok",
+          "phase": "after"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 3,
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 1,
+      "product_check": "ok",
+      "outcome": "Verified repair",
+      "verification": "New product check passed",
+      "notification": "Prepared locally, not sent",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "ACK_MISSING",
+        "VERIFIED",
+        "PRODUCT_CHECK_PASSED"
+      ]
+    },
+    "healthy": {
+      "scenario": "healthy",
+      "title": "Occasional error",
+      "steps": [
+        {
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:05",
+          "detail": "Sync worked.",
+          "state": "success"
+        },
+        {
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Keep monitoring",
+          "detail": "No repeated ongoing problem.",
+          "state": "neutral"
+        }
+      ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:05",
+          "result": "ok",
+          "phase": "before"
+        },
+        {
+          "time": "09:10",
+          "result": "failed",
+          "phase": "before"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 1,
+      "customer_contacts": 0,
+      "repair_attempts": 0,
+      "provider_effects": 0,
+      "duplicates_suppressed": 0,
+      "product_check": null,
+      "outcome": "Monitoring only",
+      "verification": "Not required",
+      "notification": "Not prepared",
+      "commercial": "suppressed",
+      "audit": []
+    }
+  }
+}

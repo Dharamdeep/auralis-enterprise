@@ -199,6 +199,18 @@ class Lab:
             db.execute("UPDATE cases SET confirmed=0,consent=0 WHERE id=?",(cid,))
             self._handoff(db,cid,"Customer reports the repair did not work")
 
+    def product_check(self, cid, passed):
+        """Record a separate sample product check after a verified provider write."""
+        if type(passed) is not bool:
+            raise ValueError("Expected boolean product check")
+        with self.tx(self.case_db) as db:
+            if self.row(db, cid)["state"] != "verified":
+                raise ValueError("Provider repair must be verified first")
+            self.log(db, cid, "PRODUCT_CHECK_PASSED" if passed else "PRODUCT_CHECK_FAILED")
+            if not passed:
+                db.execute("UPDATE cases SET confirmed=0,consent=0 WHERE id=?",(cid,))
+                self._handoff(db,cid,"Fresh product check failed after verified repair; no alternate approved action")
+
     def confirm(self, cid):
         with self.tx(self.case_db) as db:
             if self.row(db, cid)["state"] != "verified":
