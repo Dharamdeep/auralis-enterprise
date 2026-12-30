@@ -8,6 +8,7 @@ from pydantic import BaseModel, Field
 from orchestrator import Orchestrator
 from proactive import run_scenario
 from event_proactive import EventDemo
+from telemetry import TelemetryGateway
 import threading
 from contextlib import asynccontextmanager
 
@@ -16,12 +17,15 @@ def create_app(directory=None):
     async def life(app):
         app.state.engine=Orchestrator(directory or os.getenv("AURALIS_DATA","data"))
         app.state.event_demos={}
+        collector=os.getenv("AURALIS_OTEL_COLLECTOR")=="1"
+        app.state.telemetry_gateway=TelemetryGateway(collector=collector, port=8766 if collector else 0)
         app.state.event_demo_lock=threading.Lock()
         try:
             yield
         finally:
             for demo in app.state.event_demos.values():
                 demo.close()
+            app.state.telemetry_gateway.close()
     app=FastAPI(title="Auralis Enterprise",lifespan=life)
     class Start(BaseModel):
         scenario:str="normal"
@@ -72,7 +76,7 @@ def create_app(directory=None):
             demos=request.app.state.event_demos
             if len(demos)>=12:
                 raise HTTPException(429,"Demo session limit reached; restart the local app")
-            demo=action(lambda: EventDemo(scenario, os.getenv("AURALIS_PROACTIVE_UNOMI")=="1"))
+            demo=action(lambda: EventDemo(scenario, os.getenv("AURALIS_PROACTIVE_UNOMI")=="1", gateway=request.app.state.telemetry_gateway))
             session=secrets.token_urlsafe(24)
             demos[session]=demo
             demo.start()

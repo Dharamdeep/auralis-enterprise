@@ -18,7 +18,9 @@ Auralis Enterprise combines [Auralis](https://github.com/Dharamdeep/auralis) wit
 
 ## Proactive support — zero additional cloud spend
 
-A separate local sample cloud-sync application attempts to copy a real sample file. An injected stuck lock causes it to retry three times and automatically publish a structured event per attempt into an in-memory queue. A background Auralis worker consumes the events, stores and retrieves customer history (SQLite by default), deduplicates event IDs, detects the failure streak and initiates a single approved repair. It clears the lock and requests a fresh sync. The sample product independently reports the outcome and the worker verifies the file contents before preparing a notification draft. If storage is unavailable, the fresh retry fails and Auralis queues specialist review. No support chat starts the repair.
+The local sample application emits standard OpenTelemetry log records on each failed attempt. The OpenTelemetry Python SDK exports these as OTLP/HTTP protobuf to a loopback event gateway. The gateway validates the registered demo product/customer, normalizes the event and queues it for the existing Auralis worker. After three distinct failures, the worker initiates one approved repair and independently checks a fresh product operation before preparing a message or specialist handoff.
+
+**Actual Collector proof:** a local OpenTelemetry Collector was run with three interleaved, isolated sample applications (file copy, HTML report export and local notification-draft spool). Each delivered three failure events and one fresh verification event through the same Collector and gateway. The existing recovered and unresolved sync scenarios also passed. See [captured evidence](docs/telemetry-evidence.json) and [Proactive support](https://dharamdeep.github.io/auralis-enterprise/proactive.html). These are local synthetic applications, not live customer systems.
 
 Run the local POC without cloud services:
 
@@ -28,7 +30,24 @@ PYTHONPATH=backend python -m event_proactive --output docs/proactive-event-evide
 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
-Open http://127.0.0.1:8000/proactive.html and click **Sync files** in the sample app. The repair starts only when the background consumer detects repeated product failure events. The GitHub Pages site replays captured local execution evidence; it does not host the Python worker. The synthetic customer, isolated toy product, local specialist queue and notification drafts are not production systems. The existing `proactive` CLI remains available for assurance fault-injection tests.
+Open http://127.0.0.1:8000/proactive.html and click **Sync files** in the sample app. The repair starts only when the background consumer detects repeated product failure events. The GitHub Pages site replays captured real Collector execution evidence; it does not host the Python worker. The local browser defaults to SDK → OTLP gateway without requiring Collector installation. The synthetic customer, isolated toy product, local specialist queue and notification drafts are not production systems. The existing `proactive` CLI remains available for assurance fault-injection tests.
+
+To run the actual Collector path, install the official OpenTelemetry Collector binary (the tested release archive is 0.120.0; verify its official checksum). The easiest way to start the local browser demo is `bash scripts/run_telemetry_demo.sh` after installing requirements. Alternatively, for manual capture, in one terminal:
+
+```bash
+export AURALIS_TELEMETRY_TOKEN="$(python3 -c 'import secrets; print(secrets.token_hex(24))')"
+otelcol --config platform/otel-collector.yaml
+```
+
+In another terminal, set the same token privately, then run:
+
+```bash
+PYTHONPATH=backend python scripts/capture_telemetry.py --output /tmp/auralis-telemetry.json
+# Or run the existing browser demo through the Collector:
+AURALIS_OTEL_COLLECTOR=1 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+Both ports bind to loopback; keep the synthetic demo local and do not expose it to the internet. The Collector forwards synchronously in this proof. If telemetry delivery cannot be confirmed, the demo reports failure rather than a successful outcome. For enterprise deployments, existing monitoring tools can feed the event gateway using authenticated adapters. Prometheus/Alertmanager integration, durable queues, production identity mapping and repair APIs are not implemented in this POC.
 
 Optional local Unomi mode (requires the existing Docker Compose platform):
 
