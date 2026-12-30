@@ -1,0 +1,234 @@
+{
+  "scope": "Local executable demonstration; synthetic signals and provider; no messaging delivery.",
+  "scenarios": {
+    "recovery": {
+      "scenario": "recovery",
+      "title": "Fix it before the customer calls",
+      "steps": [
+        {
+          "title": "Sync check 1",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync check 2",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync check 3",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Issue detected",
+          "detail": "Three consecutive failures on the same sample account. No support chat was opened.",
+          "state": "attention"
+        },
+        {
+          "title": "Policy permits a known repair",
+          "detail": "Only the pre-approved synthetic sync repair is allowed; no arbitrary code or account change.",
+          "state": "neutral"
+        },
+        {
+          "title": "Approved repair attempted",
+          "detail": "The existing Auralis assurance engine dispatched one operation.",
+          "state": "neutral"
+        },
+        {
+          "title": "Repair independently verified",
+          "detail": "The provider receipt matches the separately stored repair effect.",
+          "state": "success"
+        },
+        {
+          "title": "Customer notification prepared",
+          "detail": "Your file sync repair is complete. Please check that your files are syncing again.",
+          "state": "success"
+        }
+      ],
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 0,
+      "outcome": "Verified repair",
+      "verification": "Verified by independent provider receipt",
+      "notification": "Prepared locally, not sent",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "VERIFIED"
+      ]
+    },
+    "uncertain": {
+      "scenario": "uncertain",
+      "title": "Escalate when verification is unavailable",
+      "steps": [
+        {
+          "title": "Sync check 1",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync check 2",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync check 3",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Issue detected",
+          "detail": "Three consecutive failures on the same sample account. No support chat was opened.",
+          "state": "attention"
+        },
+        {
+          "title": "Policy permits a known repair",
+          "detail": "Only the pre-approved synthetic sync repair is allowed; no arbitrary code or account change.",
+          "state": "neutral"
+        },
+        {
+          "title": "Approved repair attempted",
+          "detail": "The existing Auralis assurance engine dispatched one operation.",
+          "state": "neutral"
+        },
+        {
+          "title": "Acknowledgement missing",
+          "detail": "Do not blindly retry. Check the provider's independent evidence.",
+          "state": "attention"
+        },
+        {
+          "title": "Specialist review required",
+          "detail": "Provider verification is unavailable. No success message, no retry and no offer.",
+          "state": "attention"
+        }
+      ],
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 0,
+      "outcome": "Specialist review",
+      "verification": "Unavailable",
+      "notification": "Not prepared",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "ACK_MISSING",
+        "HANDOFF_QUEUED"
+      ]
+    },
+    "duplicate": {
+      "scenario": "duplicate",
+      "title": "Recover safely even if the signal repeats",
+      "steps": [
+        {
+          "title": "Sync check 1",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync check 2",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync check 3",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Issue detected",
+          "detail": "Three consecutive failures on the same sample account. No support chat was opened.",
+          "state": "attention"
+        },
+        {
+          "title": "Policy permits a known repair",
+          "detail": "Only the pre-approved synthetic sync repair is allowed; no arbitrary code or account change.",
+          "state": "neutral"
+        },
+        {
+          "title": "Approved repair attempted",
+          "detail": "The existing Auralis assurance engine dispatched one operation.",
+          "state": "neutral"
+        },
+        {
+          "title": "Acknowledgement missing",
+          "detail": "Do not blindly retry. Check the provider's independent evidence.",
+          "state": "attention"
+        },
+        {
+          "title": "Repair independently verified",
+          "detail": "The provider receipt matches the separately stored repair effect.",
+          "state": "success"
+        },
+        {
+          "title": "Customer notification prepared",
+          "detail": "Your file sync repair is complete. Please check that your files are syncing again.",
+          "state": "success"
+        },
+        {
+          "title": "Sync check 4",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Repeat signal suppressed",
+          "detail": "The incident already has a repair operation; no second write.",
+          "state": "neutral"
+        }
+      ],
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 1,
+      "outcome": "Verified repair",
+      "verification": "Verified by independent provider receipt",
+      "notification": "Prepared locally, not sent",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "ACK_MISSING",
+        "VERIFIED"
+      ]
+    },
+    "healthy": {
+      "scenario": "healthy",
+      "title": "Avoid unnecessary intervention",
+      "steps": [
+        {
+          "title": "Sync check 1",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync check 2",
+          "detail": "File sync succeeded.",
+          "state": "success"
+        },
+        {
+          "title": "Sync check 3",
+          "detail": "File sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "No intervention",
+          "detail": "An isolated failure is not enough to trigger repair.",
+          "state": "neutral"
+        }
+      ],
+      "customer_contacts": 0,
+      "repair_attempts": 0,
+      "provider_effects": 0,
+      "duplicates_suppressed": 0,
+      "outcome": "Monitoring only",
+      "verification": "Not required",
+      "notification": "Not prepared",
+      "commercial": "suppressed",
+      "audit": []
+    }
+  }
+}

@@ -6,6 +6,7 @@ from fastapi import FastAPI, HTTPException, Header, Request
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from orchestrator import Orchestrator
+from proactive import run_scenario
 from contextlib import asynccontextmanager
 
 def create_app(directory=None):
@@ -49,6 +50,10 @@ def create_app(directory=None):
     def genesis(request:Request):
         local(request)
         return action(request.app.state.engine.qualify)
+    @app.post("/api/proactive/{scenario}")
+    def proactive(scenario: str, request: Request):
+        local(request)
+        return action(lambda: run_scenario(scenario))
     @app.post("/api/connect")
     def connect(body:ConnectMessage,request:Request,authorization:str=Header(default="")):
         import hashlib

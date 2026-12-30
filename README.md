@@ -14,6 +14,22 @@ Auralis Enterprise combines [Auralis](https://github.com/Dharamdeep/auralis) wit
 - [Scaling architecture](https://dharamdeep.github.io/auralis-enterprise/scaling.html) — proposed AWS serverless deployment.
 - [Technical details and local execution evidence](https://dharamdeep.github.io/auralis-enterprise/technical.html) — evidence, fault scenarios and local prototype.
 
+- **[Proactive support POC](https://dharamdeep.github.io/auralis-enterprise/proactive.html)** — interactive evidence replay of event-triggered recovery, independent verification, safe handoff and repeat-signal suppression.
+
+## Proactive support — zero cloud spend
+
+The new local engine consumes sample sequential product telemetry. Three consecutive failures trigger one case-bound, pre-approved synthetic repair through the existing assurance lab. It reconciles an independent provider receipt, prepares a local customer notification only after verification and suppresses commercial follow-up without customer confirmation and consent. Uncertain results are queued for specialist review; repeated signals within the incident run do not trigger duplicate writes.
+
+Run the scenarios locally with Python (no paid APIs, AWS sandbox or external messaging required):
+
+```bash
+PYTHONPATH=backend python -m proactive
+PYTHONPATH=backend python -m proactive --output docs/proactive-evidence.json
+PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
+```
+
+Open http://127.0.0.1:8000/proactive.html to execute the isolated local scenarios. The public website replays the generated JSON; it does not execute Python remotely. Signals, provider effects and the sample customer are synthetic, notifications are not delivered, and no live proactive Amazon Connect/Unomi connector is claimed. Production requires authenticated telemetry, durable incident deduplication across runs, authorized repair adapters, and opt-in messaging.
+
 ## Why Auralis?
 
 Traditional support teams repeatedly resolve similar issues. Traditional automation depends on someone building a new workflow in advance. Customer support and commercial intelligence are often disconnected.
