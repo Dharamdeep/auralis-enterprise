@@ -1,0 +1,144 @@
+{
+  "scope": "Captured local application-to-queue execution; synthetic customer and injected product faults.",
+  "scenarios": {
+    "recovery": {
+      "scenario": "recovery",
+      "state": "resolved",
+      "steps": [
+        {
+          "title": "Product event received",
+          "detail": "Sync attempt 1: Sync is stuck."
+        },
+        {
+          "title": "Product event received",
+          "detail": "Sync attempt 2: Sync is stuck."
+        },
+        {
+          "title": "Product event received",
+          "detail": "Sync attempt 3: Sync is stuck."
+        },
+        {
+          "title": "Auralis detects a pattern",
+          "detail": "Three failed product events in the customer history; no support request."
+        },
+        {
+          "title": "Approved repair applied",
+          "detail": "The provider receipt was verified and the toy application's stuck lock was cleared."
+        },
+        {
+          "title": "Fresh sync works",
+          "detail": "The sample file was copied and its contents matched. Customer message prepared."
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "result": "failed",
+          "phase": "before",
+          "detail": "Sync is stuck"
+        },
+        {
+          "attempt": 2,
+          "result": "failed",
+          "phase": "before",
+          "detail": "Sync is stuck"
+        },
+        {
+          "attempt": 3,
+          "result": "failed",
+          "phase": "before",
+          "detail": "Sync is stuck"
+        },
+        {
+          "attempt": 4,
+          "result": "ok",
+          "phase": "after",
+          "detail": "File copied and contents matched"
+        }
+      ],
+      "history_source": "Local customer history (SQLite)",
+      "product_check": "ok",
+      "file_synced": true,
+      "repair_attempts": 1,
+      "duplicates": 0,
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "VERIFIED",
+        "PRODUCT_CHECK_PASSED"
+      ],
+      "notification": "Draft prepared",
+      "customer_contacts": 0
+    },
+    "persists": {
+      "scenario": "persists",
+      "state": "specialist",
+      "steps": [
+        {
+          "title": "Product event received",
+          "detail": "Sync attempt 1: Sync is stuck."
+        },
+        {
+          "title": "Product event received",
+          "detail": "Sync attempt 2: Sync is stuck."
+        },
+        {
+          "title": "Product event received",
+          "detail": "Sync attempt 3: Sync is stuck."
+        },
+        {
+          "title": "Auralis detects a pattern",
+          "detail": "Three failed product events in the customer history; no support request."
+        },
+        {
+          "title": "Approved repair applied",
+          "detail": "The provider receipt was verified and the toy application's stuck lock was cleared."
+        },
+        {
+          "title": "Fresh sync still fails",
+          "detail": "The approved fix was applied, but storage remains unavailable. Specialist review queued."
+        }
+      ],
+      "history": [
+        {
+          "attempt": 1,
+          "result": "failed",
+          "phase": "before",
+          "detail": "Sync is stuck"
+        },
+        {
+          "attempt": 2,
+          "result": "failed",
+          "phase": "before",
+          "detail": "Sync is stuck"
+        },
+        {
+          "attempt": 3,
+          "result": "failed",
+          "phase": "before",
+          "detail": "Sync is stuck"
+        },
+        {
+          "attempt": 4,
+          "result": "failed",
+          "phase": "after",
+          "detail": "Storage destination unavailable"
+        }
+      ],
+      "history_source": "Local customer history (SQLite)",
+      "product_check": "failed",
+      "file_synced": false,
+      "repair_attempts": 1,
+      "duplicates": 0,
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "VERIFIED",
+        "PRODUCT_CHECK_FAILED",
+        "HANDOFF_QUEUED"
+      ],
+      "notification": "Not prepared",
+      "customer_contacts": 0
+    }
+  }
+}

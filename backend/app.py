@@ -7,13 +7,21 @@ from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 from orchestrator import Orchestrator
 from proactive import run_scenario
+from event_proactive import EventDemo
+import threading
 from contextlib import asynccontextmanager
 
 def create_app(directory=None):
     @asynccontextmanager
     async def life(app):
         app.state.engine=Orchestrator(directory or os.getenv("AURALIS_DATA","data"))
-        yield
+        app.state.event_demos={}
+        app.state.event_demo_lock=threading.Lock()
+        try:
+            yield
+        finally:
+            for demo in app.state.event_demos.values():
+                demo.close()
     app=FastAPI(title="Auralis Enterprise",lifespan=life)
     class Start(BaseModel):
         scenario:str="normal"
@@ -57,6 +65,25 @@ def create_app(directory=None):
             return action(lambda: run_scenario(scenario, use_unomi=os.getenv("AURALIS_PROACTIVE_UNOMI") == "1"))
         except (RuntimeError, OSError):
             raise HTTPException(503, "Customer history could not be retrieved; no successful result reported")
+    @app.post("/api/product-demo/{scenario}/start")
+    def product_start(scenario: str, request: Request):
+        local(request)
+        with request.app.state.event_demo_lock:
+            demos=request.app.state.event_demos
+            if len(demos)>=12:
+                raise HTTPException(429,"Demo session limit reached; restart the local app")
+            demo=action(lambda: EventDemo(scenario, os.getenv("AURALIS_PROACTIVE_UNOMI")=="1"))
+            session=secrets.token_urlsafe(24)
+            demos[session]=demo
+            demo.start()
+        return {"session":session}
+    @app.get("/api/product-demo/{session}/status")
+    def product_status(session: str, request: Request):
+        local(request)
+        demo=request.app.state.event_demos.get(session)
+        if demo is None:
+            raise HTTPException(404,"Unknown demo session")
+        return demo.snapshot()
     @app.post("/api/connect")
     def connect(body:ConnectMessage,request:Request,authorization:str=Header(default="")):
         import hashlib
