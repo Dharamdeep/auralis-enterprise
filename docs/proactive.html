@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A simple customer journey showing proactive detection, repair, verification and escalation."><title>Proactive support — Auralis Enterprise</title><link rel="stylesheet" href="leadership.css?v=20261228"><link rel="stylesheet" href="proactive.css?v=4"><script src="proactive.js?v=4" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A simple customer journey showing proactive detection, repair, verification and escalation."><title>Proactive support — Auralis Enterprise</title><link rel="stylesheet" href="leadership.css?v=20261228"><link rel="stylesheet" href="proactive.css?v=5"><script src="proactive.js?v=5" defer></script></head>
 <body class="leadership proactive-page">
 <header class="site-header"><a class="brand" href="index.html"><span class="brand-icon">A</span><span>AURALIS<small>ENTERPRISE</small></span></a><nav aria-label="Main navigation"><a href="index.html#architecture">Architecture</a><a href="index.html#genesis-story">Genesis</a><a href="index.html#agents">Agents</a><a href="live-demo.html">Live demo</a><a href="proactive.html">Proactive support</a><a href="scaling.html">Scaling</a><a href="technical.html">Technical details</a></nav><a class="header-cta" href="index.html">Home</a></header>
 <main class="proactive-main">
@@ -11,10 +11,10 @@
 <label><input type="radio" name="scenario" value="recovery" checked> Stuck sync</label>
 <label><input type="radio" name="scenario" value="persists"> Stuck sync + unavailable storage</label>
 </fieldset>
-<div class="product-panel"><div class="product-file"><strong>notes.txt</strong><span id="app-status">Ready to sync</span></div><p>The app retries automatically and sends a failure alert each time.</p><div class="actions"><button class="button primary" id="run" type="button">Sync files <span>→</span></button><span id="status" role="status">Start the sample product sync.</span></div></div>
+<div class="product-panel"><div class="product-file"><strong>notes.txt</strong><span id="app-status">Ready to sync</span></div><p>The app retries automatically and emits an OpenTelemetry event each time.</p><div class="actions"><button class="button primary" id="run" type="button">Sync files <span>→</span></button><span id="status" role="status">Start the sample product sync.</span></div></div>
 <div id="story" hidden><h2 class="response-heading">Auralis · automatic response</h2>
 <ol class="story-timeline">
-<li><h3>1. Product alerts reach Auralis</h3><p>The app sends three distinct failure events to the queue. Auralis retrieves Alex's activity history and detects the pattern.</p><ul id="history" class="history-list"></ul><p class="source" id="history-source"></p></li>
+<li><h3>1. Product alerts reach Auralis</h3><p>Three distinct failure events travel through the telemetry gateway to Auralis. It checks Alex's history and detects the pattern.</p><ul id="history" class="history-list"></ul><p class="source" id="telemetry-source"></p><p class="source" id="history-source"></p></li>
 <li><h3>2. Auralis attempts a known fix</h3><p id="repair-detail"></p></li>
 <li><h3>3. Auralis checks whether syncing now works</h3><div class="check-result"><span id="check-time"></span><strong id="check-result"></strong></div><p id="check-detail"></p></li>
 <li><h3>4. What happens next</h3><strong id="outcome" class="story-emphasis"></strong><p id="result-detail"></p><div id="notification" class="message" hidden><small>Draft customer message · not sent</small><p>Hi Alex, we noticed a problem syncing your files. We applied a fix and your latest sync worked. Please let us know if the issue returns.</p></div><div id="handoff" class="message" hidden><small>Specialist queue</small><p>Alex's sync failures, the repair attempted and the new failed check are ready for specialist review. No false success message is sent.</p></div></li>
@@ -23,8 +23,8 @@
 </div>
 <aside class="flow-panel" aria-labelledby="flow-title"><h2 id="flow-title">How the journey works</h2><p>Each step explains what Auralis does and why.</p>
 <ol class="flow-stages">
-<li><span class="flow-dot">1</span><div><b>App reports a problem</b><p>Each failed sync emits an alert automatically. No customer chat or ticket is needed.</p></div></li>
-<li><span class="flow-dot">2</span><div><b>Receive and detect</b><p>A queue delivers the alerts. Auralis checks customer history and detects three failures.</p></div></li>
+<li><span class="flow-dot">1</span><div><b>App reports a problem</b><p>Each failed sync emits a standard OpenTelemetry event. No customer chat or ticket is needed.</p></div></li>
+<li><span class="flow-dot">2</span><div><b>Receive and detect</b><p>The telemetry gateway receives the events and a queue delivers them. Auralis checks customer history and detects three failures.</p></div></li>
 <li><span class="flow-dot">3</span><div><b>Repair</b><p>Run an existing approved fix for the problem.</p></div></li>
 <li><span class="flow-dot">4</span><div><b>Check the result</b><p>Check a new sync event. A successful repair operation alone is not enough.</p></div></li>
 </ol>
@@ -36,6 +36,25 @@
 <p class="flow-note">The original failure alert is not a reason to repeat a repair. A new failed sync means the problem is still open.</p>
 </aside>
 </section>
-<section class="memory-explainer"><h2>Where Apache Unomi fits</h2><p>Apache Unomi stores customer activity and history. Auralis reads that history, decides what to do and checks the result. Unomi is the customer memory, not the repair tool.</p><p><a class="button secondary" href="architecture.html#proactive-architecture">See the telemetry architecture →</a></p><p class="scope" id="scope">This public page replays a captured local execution. In the executable POC, a sample file-sync app emits real local failure events, a queue delivers them and a background worker triggers the repair. Customer history uses SQLite by default. Notifications are drafts; the specialist queue is local, not staffed. The existing <a href="live-demo.html">live Amazon Connect and Apache Unomi integration</a> is separate. Optional local Unomi mode for this proactive journey has not been live-tested.</p></section>
-<noscript><p>JavaScript is required for the customer story. <a href="proactive-event-evidence.json">View execution evidence.</a></p></noscript>
+<section id="telemetry-architecture" class="telemetry-section" aria-labelledby="telemetry-title">
+<h2 id="telemetry-title">How Auralis knows there is a problem</h2>
+<p>One common event pipeline can receive signals from many applications. The following three independent sample products ran through a real OpenTelemetry Collector on a local machine.</p>
+<div class="telemetry-products">
+<article><h3>File sync</h3><p>Copy a local file and check its contents.</p><small id="proof-sync">Loading recorded evidence…</small></article>
+<article><h3>Document export</h3><p>Generate an HTML report and verify it.</p><small id="proof-document">Loading recorded evidence…</small></article>
+<article><h3>Notification service</h3><p>Write and verify a local message draft; no email sent.</p><small id="proof-notification">Loading recorded evidence…</small></article>
+</div>
+<div class="telemetry-pipeline" aria-label="Telemetry pipeline">
+<div><strong>Product SDK</strong><small>Emits a structured failure event</small></div>
+<span aria-hidden="true">→</span>
+<div><strong>OpenTelemetry Collector</strong><small>Receives and forwards standard OTLP logs</small></div>
+<span aria-hidden="true">→</span>
+<div><strong>Event gateway &amp; queue</strong><small>Routes by product and demo customer</small></div>
+<span aria-hidden="true">→</span>
+<div><strong>Auralis</strong><small>Detects repeated failures, repairs and verifies</small></div>
+</div>
+<div class="telemetry-notes"><article><h3>For 50 applications</h3><p>Standardize service identifiers and business events once. Connect existing monitoring tools through approved adapters instead of replacing them. Reuse the same gateway and Auralis policy; authorize each product's repair separately.</p></article><article><h3>What is proven</h3><p>The real local OpenTelemetry SDK and Collector delivered three isolated product streams, including fresh verification events. Prometheus, Alertmanager, enterprise monitoring adapters, durable queues and customer identity mapping remain pilot options.</p></article></div>
+<p class="scope"><a href="telemetry-evidence.json">View captured Collector execution evidence ↗</a></p>
+</section><section class="memory-explainer"><h2>Where Apache Unomi fits</h2><p>Apache Unomi stores customer activity and history. Auralis reads that history, decides what to do and checks the result. Unomi is the customer memory, not the repair tool.</p><p class="scope" id="scope">This public page replays captured execution through a real local OpenTelemetry Collector. The executable POC uses the SDK and OTLP gateway by default, with optional Collector mode. A background worker triggers the repair. Customer history uses SQLite by default. Notifications are drafts; the specialist queue is local, not staffed. The existing <a href="live-demo.html">live Amazon Connect and Apache Unomi integration</a> is separate. Optional local Unomi mode for this proactive journey has not been live-tested.</p></section>
+<noscript><p>JavaScript is required for the customer story. <a href="telemetry-evidence.json">View execution evidence.</a></p></noscript>
 </main></body></html>

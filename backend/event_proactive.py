@@ -1,10 +1,11 @@
 """Local event-driven demo: sample product publishes; background consumer acts.
-No production credentials, network listener, or real customer data required.
+Only loopback demo telemetry; no production credentials or real customer data.
 """
 import argparse
 import json
 import queue
 import shutil
+import html
 import threading
 import time
 import uuid
@@ -13,17 +14,20 @@ from datetime import datetime, timezone
 from tempfile import TemporaryDirectory
 
 from assurance import Lab
+from telemetry import TelemetryGateway, ProductTelemetry, SERVICES
 from cdp import LocalPlatform, UnomiPlatform, profile_doc, event_doc, TENANT
 
 
 class SampleCloudApp:
     """A toy sync client with a real local-file copy and two injected faults."""
-    def __init__(self, directory, scenario, publish, profile_id):
+    def __init__(self, directory, scenario, publish, profile_id, service="sample-cloud-app"):
+        self.service = service
+        self.operation = SERVICES[service]
         self.root = Path(directory)
         self.root.mkdir()
-        self.source = self.root / "notes.txt"
+        self.source = self.root / {"sync":"notes.txt","document":"report.txt","notification":"message.txt"}[self.operation]
         self.source.write_text("Alex's demo notes\n")
-        self.destination = self.root / "cloud" / "notes.txt"
+        self.destination = self.root / "output" / {"sync":"notes.txt","document":"report.html","notification":"message.json"}[self.operation]
         self.lock = self.root / "sync.lock"
         self.lock.touch()
         if scenario == "recovery":
@@ -33,23 +37,33 @@ class SampleCloudApp:
         self.profile_id = profile_id
         self.attempts = 0
 
+    def expected_output(self):
+        if self.operation == "document":
+            return ("<html><body><p>" + html.escape(self.source.read_text()) + "</p></body></html>").encode()
+        if self.operation == "notification":
+            return json.dumps({"recipient":"alex@example.invalid","message":self.source.read_text()}).encode()
+        return self.source.read_bytes()
+
     def attempt(self, phase="before"):
         self.attempts += 1
-        result, detail = "failed", "Sync is stuck"
+        result, detail = "failed", "Sync is stuck" if self.operation == "sync" else f"{self.operation.title()} is blocked"
         try:
             if self.lock.exists():
                 raise OSError("Stuck sync lock")
-            shutil.copyfile(self.source, self.destination)
-            if self.destination.read_bytes() != self.source.read_bytes():
+            if self.operation == "sync":
+                shutil.copyfile(self.source, self.destination)
+            else:
+                self.destination.write_bytes(self.expected_output())
+            if self.destination.read_bytes() != self.expected_output():
                 raise OSError("Copied file does not match")
-            result, detail = "ok", "File copied and contents matched"
+            result, detail = "ok", {"sync":"File copied and contents matched","document":"HTML report generated and checked","notification":"Local notification draft written and checked"}[self.operation]
         except OSError:
-            detail = "Sync is stuck" if self.lock.exists() else "Storage destination unavailable"
+            detail = ("Sync is stuck" if self.operation == "sync" else f"{self.operation.title()} is blocked") if self.lock.exists() else "Storage destination unavailable"
         event = event_doc(
-            "product.sync." + result, self.profile_id,
+            "product." + self.operation + "." + result, self.profile_id,
             {"result": result, "phase": phase, "attempt": self.attempts, "detail": detail},
             timestamp=datetime.now(timezone.utc).isoformat(timespec="microseconds").replace("+00:00","Z"),
-            eid=f"{self.profile_id}-{self.attempts}", source="sample-cloud-app",
+            eid=f"{self.profile_id}-{self.attempts}", source=self.service,
         )
         self.publish(event)
         return result
@@ -64,12 +78,12 @@ class SampleCloudApp:
         self.lock.unlink(missing_ok=True)
 
     def synced(self):
-        return self.destination.is_file() and self.destination.read_bytes() == self.source.read_bytes()
+        return self.destination.is_file() and self.destination.read_bytes() == self.expected_output()
 
 
 class EventDemo:
     """One isolated demo session. A queue delivers product events to a worker."""
-    def __init__(self, scenario, use_unomi=False):
+    def __init__(self, scenario, use_unomi=False, gateway=None, service="sample-cloud-app"):
         if scenario not in {"recovery", "persists"}:
             raise ValueError("Unknown product fault")
         self.scenario = scenario
@@ -89,7 +103,11 @@ class EventDemo:
         self.duplicates = 0
         self.profile_ready = False
         self.closed = False
-        self.product = SampleCloudApp(root/"product",scenario,self.queue.put,self.pid)
+        self.owns_gateway = gateway is None
+        self.gateway = gateway or TelemetryGateway()
+        self.gateway.register(self.pid, service, self.queue.put)
+        self.telemetry = ProductTelemetry(self.gateway, self.pid, service)
+        self.product = SampleCloudApp(root/"product",scenario,self.telemetry.publish,self.pid,service)
         self.worker = threading.Thread(target=self._consume,name="auralis-telemetry",daemon=True)
         self.worker.start()
 
@@ -102,7 +120,11 @@ class EventDemo:
             if self.closed or self.state != "ready":
                 raise ValueError("A fresh demo is required")
             self.state = "monitoring"
-            self.product.sync_with_retries()
+            try:
+                self.product.sync_with_retries()
+            except RuntimeError:
+                self.state = "error"
+                self.step("Telemetry unavailable", "The event could not be delivered. No successful outcome is reported.")
 
     def _consume(self):
         while True:
@@ -151,13 +173,13 @@ class EventDemo:
             self.lab.product_check(self.cid,passed)
             if passed:
                 self.state="resolved"
-                self.step("Fresh sync works", "The sample file was copied and its contents matched. Customer message prepared.")
+                self.step("Fresh sync works" if self.product.operation == "sync" else "Fresh product check works", "The sample file was copied and its contents matched. Customer message prepared." if self.product.operation == "sync" else latest["detail"] + ". Customer message prepared.")
             else:
                 self.state="specialist"
-                self.step("Fresh sync still fails", "The approved fix was applied, but storage remains unavailable. Specialist review queued.")
+                self.step("Fresh sync still fails" if self.product.operation == "sync" else "Fresh product check still fails", "The approved fix was applied, but storage remains unavailable. Specialist review queued.")
             return
 
-        self.step("Product event received", f"Sync attempt {latest['attempt']}: {latest['detail']}.")
+        self.step("Product telemetry received", f"{self.product.operation.title()} attempt {latest['attempt']}: {latest['detail']}.")
         streak=0
         for item in reversed(self.history):
             if item["result"]!="failed":
@@ -186,7 +208,7 @@ class EventDemo:
         with self.lock:
             r=self.lab.snapshot(self.cid) if self.cid else None
             return {"scenario":self.scenario,"state":self.state,"steps":list(self.steps),
-                    "history":list(self.history),"history_source":"Apache Unomi (local instance)" if self.platform.key=="unomi" else "Local customer history (SQLite)",
+                    "history":list(self.history),"telemetry":{"service":self.product.service,"protocol":"OTLP/HTTP protobuf","route":self.gateway.mode,"received":self.gateway.count(self.pid)},"history_source":"Apache Unomi (local instance)" if self.platform.key=="unomi" else "Local customer history (SQLite)",
                     "product_check":self.product_check,"file_synced":self.product.synced(),
                     "repair_attempts":r["attempts"] if r else 0,"duplicates":self.duplicates,
                     "audit":[e["event"] for e in r["events"]] if r else [],
@@ -203,6 +225,10 @@ class EventDemo:
         self.queue.join()
         self.queue.put(None)
         self.worker.join()
+        self.telemetry.close()
+        self.gateway.unregister(self.pid)
+        if self.owns_gateway:
+            self.gateway.close()
         self.directory.cleanup()
 
     def __enter__(self):
@@ -212,13 +238,13 @@ class EventDemo:
         self.close()
 
 
-def evidence():
+def evidence(gateway=None):
     scenarios={}
     for name in ("recovery","persists"):
-        with EventDemo(name) as demo:
+        with EventDemo(name, gateway=gateway) as demo:
             demo.start()
             scenarios[name]=demo.wait_idle()
-    return {"scope":"Captured local application-to-queue execution; synthetic customer and injected product faults.",
+    return {"scope":"Captured local OpenTelemetry-to-Auralis execution; synthetic customer and injected product faults.",
             "scenarios":scenarios}
 
 

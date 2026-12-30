@@ -3,7 +3,7 @@ const $ = id => document.getElementById(id);
 const local = ["localhost","127.0.0.1"].includes(location.hostname) && location.port === "8000";
 const choices = [...document.querySelectorAll('input[name="scenario"]')];
 const delay = ms => new Promise(resolve => setTimeout(resolve,ms));
-$("mode").textContent = local ? "Local execution" : "Recorded local execution replay";
+$("mode").textContent = local ? "Local execution" : "Recorded Collector execution replay";
 let generation=0;
 function clearStory(){
   generation++;
@@ -22,6 +22,7 @@ function present(r){
     time.textContent="Sync attempt "+event.attempt;result.textContent="Sync failed · alert sent";result.className="failed";li.append(time,result);$("history").append(li);
   });
   $("history-source").textContent="History retrieved from: "+r.history_source;
+  $("telemetry-source").textContent="Telemetry: "+r.telemetry.route+" · "+r.telemetry.received+" events received (including verification).";
   $("repair-detail").textContent="After three failure alerts, Auralis automatically clears the stuck sync lock using an approved repair. Alex has not contacted support.";
   const post=r.history.find(e=>e.phase==="after");
   const success=r.state==="resolved" && r.product_check==="ok" && r.file_synced;
@@ -66,7 +67,7 @@ $("run").addEventListener("click",async()=>{
         await delay(250);
       }
     }else{
-      r=(await getJSON("proactive-event-evidence.json")).scenarios[scenario];
+      r=(await getJSON("telemetry-evidence.json")).scenarios[scenario];
       for(const step of r.steps){
         if(version!==generation)return;
         $("status").textContent=step.detail;
@@ -82,4 +83,15 @@ $("run").addEventListener("click",async()=>{
   }finally{
     if(version===generation)$("run").disabled=false;
   }
+});
+
+// Multi-product proof is captured, not a new live request.
+getJSON("telemetry-evidence.json").then(evidence=>{
+  for(const [service,id] of Object.entries({"sample-cloud-app":"proof-sync","sample-document-app":"proof-document","sample-notification-app":"proof-notification"})){
+    const r=evidence.products[service];
+    if(!r || r.state!=="resolved" || r.telemetry.route!=="OpenTelemetry Collector" || !r.file_synced)throw Error("Evidence unavailable");
+    $(id).textContent=r.telemetry.received+" events received · "+r.repair_attempts+" repair · verified";
+  }
+}).catch(()=>{
+  for(const id of ["proof-sync","proof-document","proof-notification"])$(id).textContent="Recorded evidence unavailable";
 });
