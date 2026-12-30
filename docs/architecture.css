@@ -52,3 +52,27 @@
   .architecture-page .architecture-roles,
   .architecture-page .plain-flow { grid-template-columns: 1fr; }
 }
+
+/* The shared navigation switches at 720px; seven links also need room on tablets. */
+@media (max-width: 900px) {
+  .architecture-page .site-header {
+    height: auto;
+    min-height: 68px;
+    padding: 13px 18px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .architecture-page .site-header nav {
+    order: 3;
+    flex: 0 0 100%;
+    min-width: 0;
+    width: 100%;
+    overflow-x: auto;
+    padding-bottom: 3px;
+    white-space: nowrap;
+    justify-content: flex-start;
+    gap: 14px;
+  }
+  .architecture-page .header-cta { padding: 8px 11px; }
+  .architecture-page section[id] { scroll-margin-top: 125px; }
+}
