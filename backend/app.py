@@ -53,7 +53,10 @@ def create_app(directory=None):
     @app.post("/api/proactive/{scenario}")
     def proactive(scenario: str, request: Request):
         local(request)
-        return action(lambda: run_scenario(scenario))
+        try:
+            return action(lambda: run_scenario(scenario, use_unomi=os.getenv("AURALIS_PROACTIVE_UNOMI") == "1"))
+        except (RuntimeError, OSError):
+            raise HTTPException(503, "Customer history could not be retrieved; no successful result reported")
     @app.post("/api/connect")
     def connect(body:ConnectMessage,request:Request,authorization:str=Header(default="")):
         import hashlib

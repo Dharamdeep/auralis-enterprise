@@ -1,9 +1,12 @@
 """Bounded, event-triggered proactive support, using synthetic telemetry and the assurance lab."""
 import argparse
 import json
+import time
+import uuid
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from assurance import Lab
+from cdp import LocalPlatform, UnomiPlatform, profile_doc, event_doc, TENANT
 
 SCENARIOS = {
     "recovery": {"title": "Fix it before the customer calls", "signals": ["failed", "failed", "failed"], "fault": "normal"},
@@ -12,17 +15,44 @@ SCENARIOS = {
     "healthy": {"title": "Avoid unnecessary intervention", "signals": ["failed", "ok", "failed"], "fault": "normal"},
 }
 
-def run_scenario(name):
+def run_scenario(name, use_unomi=False):
     if name not in SCENARIOS:
         raise ValueError("Unknown proactive scenario")
     spec = SCENARIOS[name]
     steps, streak, cid, duplicates = [], 0, None, 0
+    history = []
     def step(title, detail, state="neutral"):
         steps.append(dict(title=title, detail=detail, state=state))
     with TemporaryDirectory(prefix="auralis-proactive-") as directory:
         lab = Lab(directory)
+        # Sample product activity is actually written and read through the same
+        # customer-memory interface used by CX Growth. The default is isolated SQLite.
+        platform = UnomiPlatform() if use_unomi else LocalPlatform(Path(directory) / "history.sqlite")
+        pid = "proactive-demo-" + (uuid.uuid4().hex if use_unomi else name)
+        profile = profile_doc(pid, "Alex", "Demo", "alex@example.invalid", marketing_consent=False)
+        platform.upsert_profile(profile)
+        if not platform.get_profile(pid):
+            raise RuntimeError("Sample customer profile could not be retrieved")
         for i, signal in enumerate(spec["signals"], 1):
-            streak = streak + 1 if signal == "failed" else 0
+            event = event_doc("product.sync." + signal, pid, {"result": signal},
+                              timestamp=f"2026-12-30T09:{(i-1)*5:02d}:00Z",
+                              eid=f"{pid}-{i}", source="synthetic-product")
+            platform.record_event(pid, event)
+            deadline = time.monotonic() + 8
+            while True:
+                recent = platform.events_for(pid)
+                if len(recent) == i and any(e["_id"] == event["_id"] for e in recent):
+                    break
+                if time.monotonic() >= deadline:
+                    raise RuntimeError("Customer event history could not be verified")
+                time.sleep(.25)
+            history = [{"time": e["timestamp"][11:16], "result": e[TENANT]["result"]}
+                       for e in reversed(recent)]
+            streak = 0
+            for entry in reversed(history):
+                if entry["result"] != "failed":
+                    break
+                streak += 1
             step(f"Sync check {i}", "File sync failed." if signal == "failed" else "File sync succeeded.",
                  "attention" if signal == "failed" else "success")
             if streak < 3:
@@ -52,6 +82,9 @@ def run_scenario(name):
         verified = bool(record and record["state"] == "verified")
         return {
             "scenario": name, "title": spec["title"], "steps": steps,
+            "history": history,
+            "history_source": "Apache Unomi (local instance)" if use_unomi else "Local customer history store (SQLite)",
+            "customer": "Alex", "consecutive_failures": streak,
             "customer_contacts": 0, "repair_attempts": record["attempts"] if record else 0,
             "provider_effects": record["provider_effects"] if record else 0,
             "duplicates_suppressed": duplicates,
@@ -69,8 +102,13 @@ def evidence():
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--output", type=Path)
+    parser.add_argument("--scenario", choices=SCENARIOS)
+    parser.add_argument("--unomi", action="store_true", help="Use an explicitly configured local Apache Unomi instance")
     args = parser.parse_args()
-    data = json.dumps(evidence(), indent=2, ensure_ascii=False) + "\n"
+    if args.unomi and (not args.scenario or args.output):
+        parser.error("--unomi requires --scenario and prints local execution only")
+    result = run_scenario(args.scenario, use_unomi=args.unomi) if args.scenario else evidence()
+    data = json.dumps(result, indent=2, ensure_ascii=False) + "\n"
     if args.output:
         args.output.write_text(data)
     else:

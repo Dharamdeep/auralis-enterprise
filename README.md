@@ -18,7 +18,7 @@ Auralis Enterprise combines [Auralis](https://github.com/Dharamdeep/auralis) wit
 
 ## Proactive support — zero cloud spend
 
-The new local engine consumes sample sequential product telemetry. Three consecutive failures trigger one case-bound, pre-approved synthetic repair through the existing assurance lab. It reconciles an independent provider receipt, prepares a local customer notification only after verification and suppresses commercial follow-up without customer confirmation and consent. Uncertain results are queued for specialist review; repeated signals within the incident run do not trigger duplicate writes.
+The local engine writes synthetic product events to the existing customer-data-platform adapter and reads the customer history back to detect consecutive failures. By default the history is held in an isolated SQLite store. Three consecutive failures trigger one case-bound, pre-approved synthetic repair through the existing assurance lab. It reconciles an independent provider receipt, prepares a local customer notification only after verification and suppresses commercial follow-up without customer confirmation and consent. Uncertain results are queued for specialist review; repeated signals within the incident run do not trigger duplicate writes.
 
 Run the scenarios locally with Python (no paid APIs, AWS sandbox or external messaging required):
 
@@ -29,6 +29,14 @@ PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000
 ```
 
 Open http://127.0.0.1:8000/proactive.html to execute the isolated local scenarios. The public website replays the generated JSON; it does not execute Python remotely. Signals, provider effects and the sample customer are synthetic, notifications are not delivered, and no live proactive Amazon Connect/Unomi connector is claimed. Production requires authenticated telemetry, durable incident deduplication across runs, authorized repair adapters, and opt-in messaging.
+
+For a separate, optional local Apache Unomi run, start the existing Docker Compose platform and execute:
+
+```bash
+PYTHONPATH=backend python -m proactive --scenario recovery --unomi
+```
+
+Or start the local web API with `AURALIS_PROACTIVE_UNOMI=1 PYTHONPATH=backend python -m uvicorn app:app --host 127.0.0.1 --port 8000`. This explicitly writes a uniquely named synthetic profile and events to the configured local Unomi instance, then reads the history back. It never silently falls back to SQLite. The optional path has not been live-tested for this proactive feature; the public site's captured execution remains SQLite.
 
 ## Why Auralis?
 

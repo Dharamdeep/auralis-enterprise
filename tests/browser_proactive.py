@@ -18,12 +18,18 @@ try:
             errors=[]
             page.on("pageerror",lambda e: errors.append(str(e)))
             page.goto(url)
-            for name,outcome,attempts in [("recovery","Verified repair","1"),("uncertain","Specialist review","1"),("duplicate","Verified repair","1"),("healthy","Monitoring only","0")]:
+            page.locator("#run").click()
+            expect(page.locator("#outcome")).to_have_text("The sample repair is verified.")
+            expect(page.locator("#history li")).to_have_count(3)
+            expect(page.locator("#notification")).to_be_visible()
+            page.locator(".alternatives summary").click()
+            for name,outcome in [("uncertain","A specialist needs to check."),("duplicate","The sample repair is verified."),("healthy","No action needed.")]:
                 page.locator(f'[data-scenario="{name}"]').click()
-                page.locator("#run").click()
                 expect(page.locator("#outcome")).to_have_text(outcome)
-                expect(page.locator("#attempts")).to_have_text(attempts)
-                expect(page.locator("#commercial")).to_contain_text("Suppressed")
+                if name == "duplicate":
+                    expect(page.locator("#repeat-note")).to_be_visible()
+                else:
+                    expect(page.locator("#notification")).to_be_hidden()
             page.set_viewport_size({"width":390,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile horizontal overflow"
             assert not errors, errors

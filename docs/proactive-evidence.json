@@ -46,6 +46,23 @@
           "state": "success"
         }
       ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed"
+        },
+        {
+          "time": "09:05",
+          "result": "failed"
+        },
+        {
+          "time": "09:10",
+          "result": "failed"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 3,
       "customer_contacts": 0,
       "repair_attempts": 1,
       "provider_effects": 1,
@@ -105,6 +122,23 @@
           "state": "attention"
         }
       ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed"
+        },
+        {
+          "time": "09:05",
+          "result": "failed"
+        },
+        {
+          "time": "09:10",
+          "result": "failed"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 3,
       "customer_contacts": 0,
       "repair_attempts": 1,
       "provider_effects": 1,
@@ -180,6 +214,27 @@
           "state": "neutral"
         }
       ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed"
+        },
+        {
+          "time": "09:05",
+          "result": "failed"
+        },
+        {
+          "time": "09:10",
+          "result": "failed"
+        },
+        {
+          "time": "09:15",
+          "result": "failed"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 4,
       "customer_contacts": 0,
       "repair_attempts": 1,
       "provider_effects": 1,
@@ -220,6 +275,23 @@
           "state": "neutral"
         }
       ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed"
+        },
+        {
+          "time": "09:05",
+          "result": "ok"
+        },
+        {
+          "time": "09:10",
+          "result": "failed"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 1,
       "customer_contacts": 0,
       "repair_attempts": 0,
       "provider_effects": 0,
