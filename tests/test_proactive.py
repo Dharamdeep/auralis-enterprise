@@ -11,12 +11,25 @@ class ProactiveTests(unittest.TestCase):
         r = run_scenario("recovery")
         self.assertEqual((r["customer_contacts"], r["repair_attempts"], r["provider_effects"]), (0,1,1))
         self.assertEqual(r["outcome"], "Verified repair")
-        self.assertEqual([h["result"] for h in r["history"]], ["failed"]*3)
+        self.assertEqual([h["result"] for h in r["history"]], ["failed"]*3+["ok"])
         self.assertEqual(r["consecutive_failures"], 3)
         self.assertIn("SQLite", r["history_source"])
         self.assertIn("VERIFIED", r["audit"])
+        self.assertIn("PRODUCT_CHECK_PASSED",r["audit"])
         self.assertEqual(r["notification"], "Prepared locally, not sent")
         self.assertEqual(r["commercial"], "suppressed")
+
+    def test_new_failure_after_repair_is_not_duplicate(self):
+        r = run_scenario("persists")
+        self.assertEqual((r["repair_attempts"],r["provider_effects"],r["duplicates_suppressed"]), (1,1,0))
+        self.assertEqual(r["history"][-1]["phase"], "after")
+        self.assertEqual(r["product_check"],"failed")
+        self.assertEqual(r["outcome"],"Specialist review")
+        self.assertIn("VERIFIED", r["audit"])
+        self.assertIn("PRODUCT_CHECK_FAILED",r["audit"])
+        self.assertIn("HANDOFF_QUEUED",r["audit"])
+        self.assertEqual(r["notification"],"Not prepared")
+        self.assertEqual(r["commercial"],"suppressed")
 
     def test_uncertain(self):
         r = run_scenario("uncertain")

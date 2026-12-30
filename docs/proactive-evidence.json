@@ -3,61 +3,69 @@
   "scenarios": {
     "recovery": {
       "scenario": "recovery",
-      "title": "Fix it before the customer calls",
+      "title": "Sync works after repair",
       "steps": [
         {
-          "title": "Sync check 1",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Sync check 2",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Sync check 3",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Issue detected",
-          "detail": "Three consecutive failures on the same sample account. No support chat was opened.",
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
           "state": "attention"
         },
         {
-          "title": "Policy permits a known repair",
-          "detail": "Only the pre-approved synthetic sync repair is allowed; no arbitrary code or account change.",
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
           "state": "neutral"
         },
         {
-          "title": "Approved repair attempted",
-          "detail": "The existing Auralis assurance engine dispatched one operation.",
-          "state": "neutral"
-        },
-        {
-          "title": "Repair independently verified",
-          "detail": "The provider receipt matches the separately stored repair effect.",
+          "title": "Backend repair verified",
+          "detail": "Independent provider record confirms the repair ran.",
           "state": "success"
         },
         {
-          "title": "Customer notification prepared",
-          "detail": "Your file sync repair is complete. Please check that your files are syncing again.",
+          "title": "New sync succeeds",
+          "detail": "Sample product activity confirms the issue has cleared.",
+          "state": "success"
+        },
+        {
+          "title": "Customer message prepared",
+          "detail": "We noticed a sync problem and the latest check worked.",
           "state": "success"
         }
       ],
       "history": [
         {
           "time": "09:00",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:05",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:10",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:15",
+          "result": "ok",
+          "phase": "after"
         }
       ],
       "history_source": "Local customer history store (SQLite)",
@@ -67,73 +75,83 @@
       "repair_attempts": 1,
       "provider_effects": 1,
       "duplicates_suppressed": 0,
+      "product_check": "ok",
       "outcome": "Verified repair",
-      "verification": "Verified by independent provider receipt",
+      "verification": "New product check passed",
       "notification": "Prepared locally, not sent",
       "commercial": "suppressed",
       "audit": [
         "RESERVED",
         "DISPATCH",
-        "VERIFIED"
+        "VERIFIED",
+        "PRODUCT_CHECK_PASSED"
       ]
     },
-    "uncertain": {
-      "scenario": "uncertain",
-      "title": "Escalate when verification is unavailable",
+    "persists": {
+      "scenario": "persists",
+      "title": "Sync still fails after repair",
       "steps": [
         {
-          "title": "Sync check 1",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Sync check 2",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Sync check 3",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Issue detected",
-          "detail": "Three consecutive failures on the same sample account. No support chat was opened.",
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
           "state": "attention"
         },
         {
-          "title": "Policy permits a known repair",
-          "detail": "Only the pre-approved synthetic sync repair is allowed; no arbitrary code or account change.",
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
           "state": "neutral"
         },
         {
-          "title": "Approved repair attempted",
-          "detail": "The existing Auralis assurance engine dispatched one operation.",
-          "state": "neutral"
+          "title": "Backend repair verified",
+          "detail": "Independent provider record confirms the repair ran.",
+          "state": "success"
         },
         {
-          "title": "Acknowledgement missing",
-          "detail": "Do not blindly retry. Check the provider's independent evidence.",
+          "title": "New sync still fails",
+          "detail": "The repair ran, but the customer's issue remains.",
           "state": "attention"
         },
         {
-          "title": "Specialist review required",
-          "detail": "Provider verification is unavailable. No success message, no retry and no offer.",
+          "title": "Specialist review queued",
+          "detail": "No other approved fix in this demo; share the history and attempted repair.",
           "state": "attention"
         }
       ],
       "history": [
         {
           "time": "09:00",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:05",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:10",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:15",
+          "result": "failed",
+          "phase": "after"
         }
       ],
       "history_source": "Local customer history store (SQLite)",
@@ -143,6 +161,84 @@
       "repair_attempts": 1,
       "provider_effects": 1,
       "duplicates_suppressed": 0,
+      "product_check": "failed",
+      "outcome": "Specialist review",
+      "verification": "New product check failed",
+      "notification": "Not prepared",
+      "commercial": "suppressed",
+      "audit": [
+        "RESERVED",
+        "DISPATCH",
+        "VERIFIED",
+        "PRODUCT_CHECK_FAILED",
+        "HANDOFF_QUEUED"
+      ]
+    },
+    "uncertain": {
+      "scenario": "uncertain",
+      "title": "Repair cannot be verified",
+      "steps": [
+        {
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
+          "state": "attention"
+        },
+        {
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
+          "state": "attention"
+        },
+        {
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
+          "state": "neutral"
+        },
+        {
+          "title": "Repair response missing",
+          "detail": "Check the provider record before retrying.",
+          "state": "attention"
+        },
+        {
+          "title": "Specialist review needed",
+          "detail": "Could not confirm the backend repair.",
+          "state": "attention"
+        }
+      ],
+      "history": [
+        {
+          "time": "09:00",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:05",
+          "result": "failed",
+          "phase": "before"
+        },
+        {
+          "time": "09:10",
+          "result": "failed",
+          "phase": "before"
+        }
+      ],
+      "history_source": "Local customer history store (SQLite)",
+      "customer": "Alex",
+      "consecutive_failures": 3,
+      "customer_contacts": 0,
+      "repair_attempts": 1,
+      "provider_effects": 1,
+      "duplicates_suppressed": 0,
+      "product_check": null,
       "outcome": "Specialist review",
       "verification": "Unavailable",
       "notification": "Not prepared",
@@ -156,137 +252,141 @@
     },
     "duplicate": {
       "scenario": "duplicate",
-      "title": "Recover safely even if the signal repeats",
+      "title": "Same alert delivered again",
       "steps": [
         {
-          "title": "Sync check 1",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Sync check 2",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:05",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Sync check 3",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Issue detected",
-          "detail": "Three consecutive failures on the same sample account. No support chat was opened.",
+          "title": "Problem detected",
+          "detail": "Three failures in a row, without a support request.",
           "state": "attention"
         },
         {
-          "title": "Policy permits a known repair",
-          "detail": "Only the pre-approved synthetic sync repair is allowed; no arbitrary code or account change.",
+          "title": "Known fix attempted",
+          "detail": "Auralis runs an approved repair in the sample backend.",
           "state": "neutral"
         },
         {
-          "title": "Approved repair attempted",
-          "detail": "The existing Auralis assurance engine dispatched one operation.",
-          "state": "neutral"
-        },
-        {
-          "title": "Acknowledgement missing",
-          "detail": "Do not blindly retry. Check the provider's independent evidence.",
+          "title": "Repair response missing",
+          "detail": "Check the provider record before retrying.",
           "state": "attention"
         },
         {
-          "title": "Repair independently verified",
-          "detail": "The provider receipt matches the separately stored repair effect.",
+          "title": "Backend repair verified",
+          "detail": "Independent provider record confirms the repair ran.",
           "state": "success"
         },
         {
-          "title": "Customer notification prepared",
-          "detail": "Your file sync repair is complete. Please check that your files are syncing again.",
+          "title": "Repeated delivery ignored",
+          "detail": "Same event ID; no new failure or repair.",
+          "state": "neutral"
+        },
+        {
+          "title": "New sync succeeds",
+          "detail": "Sample product activity confirms the issue has cleared.",
           "state": "success"
         },
         {
-          "title": "Sync check 4",
-          "detail": "File sync failed.",
-          "state": "attention"
-        },
-        {
-          "title": "Repeat signal suppressed",
-          "detail": "The incident already has a repair operation; no second write.",
-          "state": "neutral"
+          "title": "Customer message prepared",
+          "detail": "We noticed a sync problem and the latest check worked.",
+          "state": "success"
         }
       ],
       "history": [
         {
           "time": "09:00",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:05",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:10",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:15",
-          "result": "failed"
+          "result": "ok",
+          "phase": "after"
         }
       ],
       "history_source": "Local customer history store (SQLite)",
       "customer": "Alex",
-      "consecutive_failures": 4,
+      "consecutive_failures": 3,
       "customer_contacts": 0,
       "repair_attempts": 1,
       "provider_effects": 1,
       "duplicates_suppressed": 1,
+      "product_check": "ok",
       "outcome": "Verified repair",
-      "verification": "Verified by independent provider receipt",
+      "verification": "New product check passed",
       "notification": "Prepared locally, not sent",
       "commercial": "suppressed",
       "audit": [
         "RESERVED",
         "DISPATCH",
         "ACK_MISSING",
-        "VERIFIED"
+        "VERIFIED",
+        "PRODUCT_CHECK_PASSED"
       ]
     },
     "healthy": {
       "scenario": "healthy",
-      "title": "Avoid unnecessary intervention",
+      "title": "Occasional error",
       "steps": [
         {
-          "title": "Sync check 1",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:00",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "Sync check 2",
-          "detail": "File sync succeeded.",
+          "title": "Sync at 09:05",
+          "detail": "Sync worked.",
           "state": "success"
         },
         {
-          "title": "Sync check 3",
-          "detail": "File sync failed.",
+          "title": "Sync at 09:10",
+          "detail": "Sync failed.",
           "state": "attention"
         },
         {
-          "title": "No intervention",
-          "detail": "An isolated failure is not enough to trigger repair.",
+          "title": "Keep monitoring",
+          "detail": "No repeated ongoing problem.",
           "state": "neutral"
         }
       ],
       "history": [
         {
           "time": "09:00",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         },
         {
           "time": "09:05",
-          "result": "ok"
+          "result": "ok",
+          "phase": "before"
         },
         {
           "time": "09:10",
-          "result": "failed"
+          "result": "failed",
+          "phase": "before"
         }
       ],
       "history_source": "Local customer history store (SQLite)",
@@ -296,6 +396,7 @@
       "repair_attempts": 0,
       "provider_effects": 0,
       "duplicates_suppressed": 0,
+      "product_check": null,
       "outcome": "Monitoring only",
       "verification": "Not required",
       "notification": "Not prepared",

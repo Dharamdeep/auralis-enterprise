@@ -19,17 +19,17 @@ try:
             page.on("pageerror",lambda e: errors.append(str(e)))
             page.goto(url)
             page.locator("#run").click()
-            expect(page.locator("#outcome")).to_have_text("The sample repair is verified.")
+            expect(page.locator("#outcome")).to_have_text("Resolved — prepare a message.")
             expect(page.locator("#history li")).to_have_count(3)
+            expect(page.locator("#check-result")).to_have_text("Sync worked")
             expect(page.locator("#notification")).to_be_visible()
-            page.locator(".alternatives summary").click()
-            for name,outcome in [("uncertain","A specialist needs to check."),("duplicate","The sample repair is verified."),("healthy","No action needed.")]:
-                page.locator(f'[data-scenario="{name}"]').click()
-                expect(page.locator("#outcome")).to_have_text(outcome)
-                if name == "duplicate":
-                    expect(page.locator("#repeat-note")).to_be_visible()
-                else:
-                    expect(page.locator("#notification")).to_be_hidden()
+            page.locator('input[value="persists"]').check()
+            page.locator("#run").click()
+            expect(page.locator("#outcome")).to_have_text("Not resolved — specialist review.")
+            expect(page.locator("#check-result")).to_have_text("Sync still failed")
+            expect(page.locator("#notification")).to_be_hidden()
+            expect(page.locator("#handoff")).to_be_visible()
+            expect(page.locator("#failure-branch")).to_have_class("branch fallback active")
             page.set_viewport_size({"width":390,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile horizontal overflow"
             assert not errors, errors

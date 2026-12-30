@@ -9,10 +9,11 @@ from assurance import Lab
 from cdp import LocalPlatform, UnomiPlatform, profile_doc, event_doc, TENANT
 
 SCENARIOS = {
-    "recovery": {"title": "Fix it before the customer calls", "signals": ["failed", "failed", "failed"], "fault": "normal"},
-    "uncertain": {"title": "Escalate when verification is unavailable", "signals": ["failed", "failed", "failed"], "fault": "unavailable"},
-    "duplicate": {"title": "Recover safely even if the signal repeats", "signals": ["failed", "failed", "failed", "failed"], "fault": "lost_ack"},
-    "healthy": {"title": "Avoid unnecessary intervention", "signals": ["failed", "ok", "failed"], "fault": "normal"},
+    "recovery": {"title": "Sync works after repair", "signals": ["failed", "failed", "failed"], "fault": "normal", "check": "ok"},
+    "persists": {"title": "Sync still fails after repair", "signals": ["failed", "failed", "failed"], "fault": "normal", "check": "failed"},
+    "uncertain": {"title": "Repair cannot be verified", "signals": ["failed", "failed", "failed"], "fault": "unavailable"},
+    "duplicate": {"title": "Same alert delivered again", "signals": ["failed", "failed", "failed"], "fault": "lost_ack", "check": "ok", "duplicate": True},
+    "healthy": {"title": "Occasional error", "signals": ["failed", "ok", "failed"], "fault": "normal"},
 }
 
 def run_scenario(name, use_unomi=False):
@@ -20,66 +21,84 @@ def run_scenario(name, use_unomi=False):
         raise ValueError("Unknown proactive scenario")
     spec = SCENARIOS[name]
     steps, streak, cid, duplicates = [], 0, None, 0
-    history = []
+    history, seen = [], set()
+    check = None
     def step(title, detail, state="neutral"):
         steps.append(dict(title=title, detail=detail, state=state))
     with TemporaryDirectory(prefix="auralis-proactive-") as directory:
         lab = Lab(directory)
-        # Sample product activity is actually written and read through the same
-        # customer-memory interface used by CX Growth. The default is isolated SQLite.
         platform = UnomiPlatform() if use_unomi else LocalPlatform(Path(directory) / "history.sqlite")
         pid = "proactive-demo-" + (uuid.uuid4().hex if use_unomi else name)
         profile = profile_doc(pid, "Alex", "Demo", "alex@example.invalid", marketing_consent=False)
         platform.upsert_profile(profile)
         if not platform.get_profile(pid):
             raise RuntimeError("Sample customer profile could not be retrieved")
-        for i, signal in enumerate(spec["signals"], 1):
-            event = event_doc("product.sync." + signal, pid, {"result": signal},
+
+        def consume(i, signal, phase="before"):
+            nonlocal history, duplicates
+            eid = f"{pid}-{i}"
+            if eid in seen:
+                duplicates += 1
+                step("Repeated delivery ignored", "Same event ID; no new failure or repair.")
+                return False
+            event = event_doc("product.sync." + signal, pid, {"result": signal, "phase": phase},
                               timestamp=f"2026-12-30T09:{(i-1)*5:02d}:00Z",
-                              eid=f"{pid}-{i}", source="synthetic-product")
+                              eid=eid, source="synthetic-product")
             platform.record_event(pid, event)
+            seen.add(eid)
             deadline = time.monotonic() + 8
             while True:
                 recent = platform.events_for(pid)
-                if len(recent) == i and any(e["_id"] == event["_id"] for e in recent):
+                if {e["_id"] for e in recent} == seen:
                     break
                 if time.monotonic() >= deadline:
                     raise RuntimeError("Customer event history could not be verified")
                 time.sleep(.25)
-            history = [{"time": e["timestamp"][11:16], "result": e[TENANT]["result"]}
-                       for e in reversed(recent)]
+            history = [{"time": e["timestamp"][11:16], "result": e[TENANT]["result"],
+                        "phase": e[TENANT]["phase"]} for e in reversed(recent)]
+            return True
+
+        for i, signal in enumerate(spec["signals"], 1):
+            consume(i, signal)
             streak = 0
             for entry in reversed(history):
                 if entry["result"] != "failed":
                     break
                 streak += 1
-            step(f"Sync check {i}", "File sync failed." if signal == "failed" else "File sync succeeded.",
+            step(f"Sync at {history[-1]['time']}", "Sync failed." if signal == "failed" else "Sync worked.",
                  "attention" if signal == "failed" else "success")
-            if streak < 3:
+            if streak < 3 or cid is not None:
                 continue
-            if cid is not None:
-                duplicates += 1
-                step("Repeat signal suppressed", "The incident already has a repair operation; no second write.")
-                continue
-            step("Issue detected", "Three consecutive failures on the same sample account. No support chat was opened.", "attention")
-            step("Policy permits a known repair", "Only the pre-approved synthetic sync repair is allowed; no arbitrary code or account change.")
+            step("Problem detected", "Three failures in a row, without a support request.", "attention")
             cid = lab.create(spec["fault"])
             lab.dispatch(cid)
-            state = lab.snapshot(cid)["state"]
-            step("Approved repair attempted", "The existing Auralis assurance engine dispatched one operation.")
-            if state in {"unknown", "inflight"}:
-                step("Acknowledgement missing", "Do not blindly retry. Check the provider's independent evidence.", "attention")
+            step("Known fix attempted", "Auralis runs an approved repair in the sample backend.")
+            if lab.snapshot(cid)["state"] in {"unknown", "inflight"}:
+                step("Repair response missing", "Check the provider record before retrying.", "attention")
                 lab.reconcile(cid)
-            record = lab.snapshot(cid)
-            if record["state"] == "verified":
-                step("Repair independently verified", "The provider receipt matches the separately stored repair effect.", "success")
-                step("Customer notification prepared", "Your file sync repair is complete. Please check that your files are syncing again.", "success")
+            if lab.snapshot(cid)["state"] == "verified":
+                step("Backend repair verified", "Independent provider record confirms the repair ran.", "success")
             else:
-                step("Specialist review required", "Provider verification is unavailable. No success message, no retry and no offer.", "attention")
+                step("Specialist review needed", "Could not confirm the backend repair.", "attention")
+
+        if cid is not None and spec.get("duplicate"):
+            consume(len(spec["signals"]), spec["signals"][-1])
+        if cid is not None and lab.snapshot(cid)["state"] == "verified" and "check" in spec:
+            # A new product signal, not a repeat of the original alert, is required.
+            # This is synthetic product telemetry; the backend counter alone is not proof.
+            consume(len(spec["signals"])+1, spec["check"], "after")
+            check = history[-1]["result"]
+            lab.product_check(cid, check == "ok")
+            if check == "ok":
+                step("New sync succeeds", "Sample product activity confirms the issue has cleared.", "success")
+                step("Customer message prepared", "We noticed a sync problem and the latest check worked.", "success")
+            else:
+                step("New sync still fails", "The repair ran, but the customer's issue remains.", "attention")
+                step("Specialist review queued", "No other approved fix in this demo; share the history and attempted repair.", "attention")
         record = lab.snapshot(cid) if cid else None
         if not record:
-            step("No intervention", "An isolated failure is not enough to trigger repair.")
-        verified = bool(record and record["state"] == "verified")
+            step("Keep monitoring", "No repeated ongoing problem.")
+        verified = bool(record and record["state"] == "verified" and check == "ok")
         return {
             "scenario": name, "title": spec["title"], "steps": steps,
             "history": history,
@@ -88,8 +107,9 @@ def run_scenario(name, use_unomi=False):
             "customer_contacts": 0, "repair_attempts": record["attempts"] if record else 0,
             "provider_effects": record["provider_effects"] if record else 0,
             "duplicates_suppressed": duplicates,
+            "product_check": check,
             "outcome": "Verified repair" if verified else "Specialist review" if record else "Monitoring only",
-            "verification": "Verified by independent provider receipt" if verified else "Unavailable" if record else "Not required",
+            "verification": "New product check passed" if verified else "New product check failed" if check == "failed" else "Unavailable" if record else "Not required",
             "notification": "Prepared locally, not sent" if verified else "Not prepared",
             "commercial": record["commercial"] if record else "suppressed",
             "audit": [e["event"] for e in record["events"]] if record else [],

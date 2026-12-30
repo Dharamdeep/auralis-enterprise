@@ -1,22 +1,40 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A simple customer story showing how Auralis can act before a support request."><title>Proactive support — Auralis Enterprise</title><link rel="stylesheet" href="leadership.css?v=20261228"><link rel="stylesheet" href="proactive.css?v=2"><script src="proactive.js?v=2" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A simple customer journey showing proactive detection, repair, verification and escalation."><title>Proactive support — Auralis Enterprise</title><link rel="stylesheet" href="leadership.css?v=20261228"><link rel="stylesheet" href="proactive.css?v=3"><script src="proactive.js?v=3" defer></script></head>
 <body class="leadership proactive-page">
 <header class="site-header"><a class="brand" href="index.html"><span class="brand-icon">A</span><span>AURALIS<small>ENTERPRISE</small></span></a><nav aria-label="Main navigation"><a href="index.html#architecture">Architecture</a><a href="index.html#genesis-story">Genesis</a><a href="live-demo.html">Live demo</a><a href="proactive.html" aria-current="page">Proactive support</a><a href="technical.html">Technical details</a></nav><a class="header-cta" href="index.html">Home</a></header>
 <main class="proactive-main">
-<section class="proactive-intro"><span class="kicker"><i></i> Proactive customer support</span><h1>Fix the problem before the customer calls.</h1><p class="lede">Alex is trying to save files to the cloud. The app is having trouble syncing them. Alex hasn't contacted support yet.</p></section>
-<section class="proactive-demo" aria-labelledby="demo-title">
-<div class="demo-heading"><div class="profile"><span class="avatar" aria-hidden="true">A</span><div><h2 id="demo-title">Alex's story</h2><p>Sample customer · Cloud file syncing</p></div></div><span class="mode" id="mode">Recorded local demo</span></div>
-<div class="actions"><button class="button primary" id="run" type="button">Run customer story <span>→</span></button><button class="button secondary" id="reset" type="button">Reset</button><span id="status" role="status">Choose Run to see what happens.</span></div>
+<section class="proactive-intro"><span class="kicker"><i></i> Proactive customer support</span><h1>Fix the problem before the customer calls.</h1><p class="lede">Alex's files aren't syncing to the cloud. No support ticket has been raised. Auralis notices the problem and takes action.</p></section>
+<section class="journey-layout" aria-label="Customer story and journey flow">
+<div class="proactive-demo">
+<div class="demo-heading"><div class="profile"><span class="avatar" aria-hidden="true">A</span><div><h2>Alex's story</h2><p>Sample customer · Cloud file syncing</p></div></div><span class="mode" id="mode">Recorded local demo</span></div>
+<fieldset class="outcome-choice"><legend>What happens after the repair?</legend>
+<label><input type="radio" name="scenario" value="recovery" checked> Sync works again</label>
+<label><input type="radio" name="scenario" value="persists"> Sync still fails</label>
+</fieldset>
+<div class="actions"><button class="button primary" id="run" type="button">Run journey <span>→</span></button><span id="status" role="status">Choose an outcome and run the journey.</span></div>
 <div id="story" hidden>
-<div class="story-grid">
-<article class="story-card" id="history-card"><span class="step-number">1</span><h3>What the app noticed</h3><p>The app reports success or failure in Alex's activity history.</p><ul id="history" class="history-list"></ul><p class="source" id="history-source"></p></article>
-<article class="story-card" id="decision-card"><span class="step-number">2</span><h3>What Auralis did</h3><strong id="decision" class="story-emphasis"></strong><p id="action-detail"></p><p id="repeat-note" hidden></p></article>
-<article class="story-card" id="outcome-card"><span class="step-number">3</span><h3>What the customer gets</h3><strong id="outcome" class="story-emphasis"></strong><p id="result-detail"></p><div id="notification" class="message"><small>Draft customer message · not sent</small><p id="message-text"></p></div></article>
+<ol class="story-timeline">
+<li><h3>1. Auralis reads Alex's activity history</h3><p>Three failed syncs are recorded before Alex contacts support.</p><ul id="history" class="history-list"></ul><p class="source" id="history-source"></p></li>
+<li><h3>2. Auralis attempts a known fix</h3><p id="repair-detail"></p></li>
+<li><h3>3. Auralis checks whether syncing now works</h3><div class="check-result"><span id="check-time"></span><strong id="check-result"></strong></div><p id="check-detail"></p></li>
+<li><h3>4. What happens next</h3><strong id="outcome" class="story-emphasis"></strong><p id="result-detail"></p><div id="notification" class="message" hidden><small>Draft customer message · not sent</small><p>Hi Alex, we noticed a problem syncing your files. We applied a fix and your latest sync worked. Please let us know if the issue returns.</p></div><div id="handoff" class="message" hidden><small>Specialist queue</small><p>Alex's sync failures, the repair attempted and the new failed check are ready for specialist review. No false success message is sent.</p></div></li>
+</ol>
 </div>
-<div class="impact"><strong id="impact-title">No support request needed to start the repair.</strong><p id="impact-detail"></p></div>
 </div>
-<details class="alternatives"><summary>What if something goes wrong? <span>Optional safety examples</span></summary><p>These are different outcomes of the same file-sync example, not separate customer issues.</p><div class="scenario-controls" role="group" aria-label="Choose a safety example"><button type="button" data-scenario="recovery" aria-pressed="true">Normal repair</button><button type="button" data-scenario="uncertain" aria-pressed="false">Fix can't be confirmed</button><button type="button" data-scenario="duplicate" aria-pressed="false">The same alert arrives twice</button><button type="button" data-scenario="healthy" aria-pressed="false">An occasional error</button></div></details>
+<aside class="flow-panel" aria-labelledby="flow-title"><h2 id="flow-title">How the journey works</h2><p>Each step explains what Auralis does and why.</p>
+<ol class="flow-stages">
+<li><span class="flow-dot">1</span><div><b>Detect</b><p>Product activity is captured in customer history. Auralis spots repeated failures.</p></div></li>
+<li><span class="flow-dot">2</span><div><b>Repair</b><p>Run an existing approved fix for the problem.</p></div></li>
+<li><span class="flow-dot">3</span><div><b>Check the result</b><p>Check a new sync event. A successful repair operation alone is not enough.</p></div></li>
+</ol>
+<div class="branch-label">Is syncing working now?</div>
+<div class="branches">
+<div class="branch success" id="success-branch"><b>Yes — resolved</b><p>Prepare a customer notification.</p></div>
+<div class="branch fallback" id="failure-branch"><b>No — still failing</b><p>Send the history and repair details for specialist review.</p><div class="genesis-next"><b>Then learn</b><p>If a new fix is found and confirmed, qualify it through Automation Genesis for future use.</p><small>Next step, not executed here</small></div></div>
+</div>
+<p class="flow-note">The original failure alert is not a reason to repeat a repair. A new failed sync means the problem is still open.</p>
+</aside>
 </section>
-<section class="memory-explainer"><div><h2>Where Apache Unomi fits</h2><p>It is the customer's memory, not the repair tool. When connected to the product, it can store events such as a failed sync. Auralis reads that history to decide whether action is needed.</p></div><div class="memory-flow" aria-label="Product sends activity to Apache Unomi, Auralis reads the history and invokes a repair"><div><b>Product app</b><span>Reports a problem</span></div><span>→</span><div><b>Customer history</b><span>Apache Unomi in the integrated design</span></div><span>→</span><div><b>Auralis</b><span>Detects, repairs, checks</span></div></div><p class="scope" id="scope">This public demo replays a real local execution: fictional product events were saved to and read from the local customer-history store (SQLite). The repair uses a sample backend and the message is a draft. The existing <a href="live-demo.html">live Amazon Connect and Apache Unomi integration</a> is separate. An optional local Apache Unomi mode is available in the code; it has not been live-tested for this proactive journey.</p></section>
-<noscript><p>JavaScript is required for the customer story. <a href="proactive-evidence.json">View the execution evidence.</a></p></noscript>
+<section class="memory-explainer"><h2>Where Apache Unomi fits</h2><p>Apache Unomi stores customer activity and history. Auralis reads that history, decides what to do and checks the result. Unomi is the customer memory, not the repair tool.</p><p class="scope" id="scope">This public demo replays local execution using sample product events stored in SQLite and a sample backend. Notifications are drafts; the specialist queue is local, not staffed. The existing <a href="live-demo.html">live Amazon Connect and Apache Unomi integration</a> is separate. Optional local Unomi mode for this proactive journey has not been live-tested.</p></section>
+<noscript><p>JavaScript is required for the customer story. <a href="proactive-evidence.json">View execution evidence.</a></p></noscript>
 </main></body></html>

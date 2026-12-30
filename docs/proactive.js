@@ -1,69 +1,60 @@
 "use strict";
 const $ = id => document.getElementById(id);
-const local = ["127.0.0.1", "localhost"].includes(location.hostname) && location.port === "8000";
-const choices = [...document.querySelectorAll("[data-scenario]")];
-let selected = "recovery", runVersion = 0;
+const local = ["localhost","127.0.0.1"].includes(location.hostname) && location.port === "8000";
+const choices = [...document.querySelectorAll('input[name="scenario"]')];
 $("mode").textContent = local ? "Local execution" : "Recorded local demo";
-function reset() {
-  runVersion++;
-  selected = "recovery";
-  choices.forEach(b => b.setAttribute("aria-pressed", String(b.dataset.scenario === selected)));
-  $("story").hidden = true;
-  $("run").disabled = false;
-  $("status").textContent = "Choose Run to see what happens.";
-}
-function present(r) {
-  $("history").replaceChildren();
-  r.history.forEach(event => {
-    const li=document.createElement("li"), time=document.createElement("span"), result=document.createElement("strong");
-    time.textContent=event.time; result.textContent=event.result === "failed" ? "Sync failed" : "Sync worked";
-    result.className=event.result; li.append(time,result); $("history").append(li);
-  });
-  $("history-source").textContent = "History read from: " + r.history_source + " · sample activity";
-  const needsRepair = r.repair_attempts > 0, verified = r.outcome === "Verified repair";
-  $("decision").textContent = needsRepair ? "This isn't a one-off problem." : "No ongoing problem detected.";
-  $("action-detail").textContent = needsRepair
-    ? "Auralis saw three failures in a row in Alex's history. It tried a known, approved fix automatically."
-    : "There were occasional failures but the app worked in between. Auralis keeps monitoring and does not change anything.";
-  $("repeat-note").hidden = !r.duplicates_suppressed;
-  $("repeat-note").textContent = "Another alert arrived, but Auralis did not run the same fix again.";
-  $("outcome").textContent = verified ? "The sample repair is verified." : needsRepair ? "A specialist needs to check." : "No action needed.";
-  $("result-detail").textContent = verified ? "Auralis checked the sample backend to confirm the repair took effect."
-    : needsRepair ? "Auralis couldn't confirm the fix, so it asked for human help rather than telling Alex it had worked."
-    : "No repair and no message are needed.";
-  $("notification").hidden = !verified;
-  $("message-text").textContent = "Hi Alex, we noticed a problem syncing your files and applied a fix. Please check that your files are syncing again.";
-  $("impact-title").textContent = needsRepair ? "Alex didn't need to raise a ticket to trigger help." : "Unnecessary work avoided.";
-  $("impact-detail").textContent = verified ? "Auralis acted on app activity, not a complaint. No sales offer is made before the customer confirms the fix."
-    : needsRepair ? "Auralis noticed the problem before a support request and routed it for review." : "Only repeated failures trigger a repair.";
-  if(local && r.history_source.startsWith("Apache Unomi")) {
-    $("mode").textContent = "Local Apache Unomi execution";
-    $("scope").textContent = "This run used sample product events written to and read from the local Apache Unomi instance. Repair uses a sample backend; the customer message is not sent.";
-  } else {
-    $("mode").textContent = local ? "Local execution" : "Recorded local demo";
-  }
-  $("story").hidden = false;
-}
-async function run(scenario) {
-  const version=++runVersion;
-  selected=scenario;
-  choices.forEach(b=>b.setAttribute("aria-pressed",String(b.dataset.scenario===selected)));
+let generation=0;
+function clearStory(){
+  generation++;
   $("story").hidden=true;
-  $("run").disabled=true;
-  $("status").textContent="Reading Alex's activity history…";
-  try {
-    const response=await fetch(local ? "/api/proactive/"+scenario : "proactive-evidence.json", local ? {method:"POST"} : {});
-    if(!response.ok) throw Error("History not available");
-    const data=await response.json(), result=local ? data : data.scenarios[scenario];
-    if(version!==runVersion) return;
-    present(result);
-    $("status").textContent="Customer story complete.";
-  } catch(error) {
-    if(version===runVersion) $("status").textContent="Could not retrieve the demo history. No outcome is shown. Please try again.";
-  } finally {
-    if(version===runVersion) $("run").disabled=false;
-  }
+  $("success-branch").classList.remove("active");
+  $("failure-branch").classList.remove("active");
+  $("run").disabled=false;
+  $("status").textContent="Choose an outcome and run the journey.";
 }
-$("run").addEventListener("click",()=>run("recovery"));
-$("reset").addEventListener("click",reset);
-choices.forEach(b=>b.addEventListener("click",()=>run(b.dataset.scenario)));
+choices.forEach(choice=>choice.addEventListener("change",clearStory));
+function present(r){
+  $("history").replaceChildren();
+  r.history.filter(e=>e.phase==="before").forEach(event=>{
+    const li=document.createElement("li"),time=document.createElement("span"),result=document.createElement("strong");
+    time.textContent=event.time;result.textContent="Sync failed";result.className="failed";li.append(time,result);$("history").append(li);
+  });
+  $("history-source").textContent="Customer activity read from: "+r.history_source+" · sample activity";
+  $("repair-detail").textContent="The sample backend confirms the approved repair was executed. Now Auralis checks a new sync event.";
+  const post=r.history.find(e=>e.phase==="after");
+  const success=r.product_check==="ok" && r.outcome==="Verified repair";
+  $("check-time").textContent=post ? post.time+" · New sync check" : "New sync check unavailable";
+  $("check-result").textContent=success?"Sync worked":"Sync still failed";
+  $("check-result").className=success?"ok":"failed";
+  $("check-detail").textContent=success?"The latest sample activity shows that file syncing is working again.":"The fix ran, but Alex's files still won't sync. This is a new failure, not a repeated alert.";
+  $("outcome").textContent=success?"Resolved — prepare a message.":"Not resolved — specialist review.";
+  $("outcome").classList.toggle("unresolved",!success);
+  $("result-detail").textContent=success?"Alex did not have to raise a ticket for the repair to start.":"Auralis has no alternative approved fix in this demo, so it queues the case for a specialist.";
+  $("notification").hidden=!success;
+  $("handoff").hidden=success;
+  $("success-branch").classList.toggle("active",success);
+  $("failure-branch").classList.toggle("active",!success);
+  if(local && r.history_source.startsWith("Apache Unomi")){
+    $("mode").textContent="Local Apache Unomi execution";
+    $("scope").textContent="This run used synthetic product events written to and read from the local Apache Unomi instance. The repair uses a sample backend, the message is a draft and the specialist queue is local.";
+  }
+  $("story").hidden=false;
+}
+$("run").addEventListener("click",async()=>{
+  const version=++generation,scenario=choices.find(c=>c.checked).value;
+  $("story").hidden=true;$("run").disabled=true;
+  $("status").textContent="Reading Alex's activity and checking the repair…";
+  $("success-branch").classList.remove("active");$("failure-branch").classList.remove("active");
+  try{
+    const response=await fetch(local?"/api/proactive/"+scenario:"proactive-evidence.json",local?{method:"POST"}:{});
+    if(!response.ok)throw Error("Execution unavailable");
+    const data=await response.json();
+    if(version!==generation)return;
+    present(local?data:data.scenarios[scenario]);
+    $("status").textContent="Journey complete.";
+  }catch(error){
+    if(version===generation)$("status").textContent="Could not retrieve this journey. No outcome is shown.";
+  }finally{
+    if(version===generation)$("run").disabled=false;
+  }
+});
