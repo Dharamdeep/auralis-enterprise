@@ -23,9 +23,11 @@ try:
             expect(page.locator("#outcome")).to_have_text("Resolved — prepare a message.")
             expect(page.locator("#history li")).to_have_count(3)
             expect(page.locator("#telemetry-source")).to_contain_text("4 events received")
-            expect(page.locator("#proof-sync")).to_contain_text("4 events received")
-            expect(page.locator("#proof-document")).to_contain_text("verified")
-            expect(page.locator("#proof-notification")).to_contain_text("verified")
+            expect(page.locator("#proof-sync")).to_have_text("File sync restored · verified")
+            expect(page.locator("#proof-document")).to_have_text("Report generated · verified")
+            expect(page.locator("#proof-notification")).to_have_text("Draft generated · verified")
+            expect(page.locator(".telemetry-result[data-verified=true]")).to_have_count(3)
+            assert page.locator(".telemetry-map").bounding_box()["y"] < page.locator(".telemetry-products").bounding_box()["y"]
             expect(page.locator("#check-result")).to_have_text("Sync worked")
             expect(page.locator("#notification")).to_be_visible()
             expect(page.locator("#app-status")).to_have_text("File synced")
@@ -39,6 +41,8 @@ try:
             expect(page.locator("#failure-branch")).to_have_class("branch fallback active")
             page.set_viewport_size({"width":390,"height":844})
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), "Mobile horizontal overflow"
+            for node in page.locator(".telemetry-node, .telemetry-products article").all():
+                assert node.evaluate("el => el.scrollWidth <= el.clientWidth + 1"), "Telemetry card overflow"
             assert not errors, errors
             page.close()
         browser.close()

@@ -86,12 +86,21 @@ $("run").addEventListener("click",async()=>{
 });
 
 // Multi-product proof is captured, not a new live request.
+const proofCards = {
+  "sample-cloud-app": ["proof-sync","File sync restored · verified"],
+  "sample-document-app": ["proof-document","Report generated · verified"],
+  "sample-notification-app": ["proof-notification","Draft generated · verified"]
+};
 getJSON("telemetry-evidence.json").then(evidence=>{
-  for(const [service,id] of Object.entries({"sample-cloud-app":"proof-sync","sample-document-app":"proof-document","sample-notification-app":"proof-notification"})){
+  for(const [service,[id,label]] of Object.entries(proofCards)){
     const r=evidence.products[service];
-    if(!r || r.state!=="resolved" || r.telemetry.route!=="OpenTelemetry Collector" || !r.file_synced)throw Error("Evidence unavailable");
-    $(id).textContent=r.telemetry.received+" events received · "+r.repair_attempts+" repair · verified";
+    if(!r || r.state!=="resolved" || r.telemetry.route!=="OpenTelemetry Collector" || !r.file_synced || r.product_check!=="ok" || r.repair_attempts!==1)throw Error("Evidence unavailable");
+    $(id).textContent=label;
+    $(id).closest(".telemetry-result").dataset.verified="true";
   }
 }).catch(()=>{
-  for(const id of ["proof-sync","proof-document","proof-notification"])$(id).textContent="Recorded evidence unavailable";
+  for(const [id] of Object.values(proofCards)){
+    $(id).textContent="Recorded evidence unavailable";
+    $(id).closest(".telemetry-result").dataset.verified="false";
+  }
 });

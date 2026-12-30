@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A simple customer journey showing proactive detection, repair, verification and escalation."><title>Proactive support — Auralis Enterprise</title><link rel="stylesheet" href="leadership.css?v=20261228"><link rel="stylesheet" href="proactive.css?v=5"><script src="proactive.js?v=5" defer></script></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="description" content="A simple customer journey showing proactive detection, repair, verification and escalation."><title>Proactive support — Auralis Enterprise</title><link rel="stylesheet" href="leadership.css?v=20261228"><link rel="stylesheet" href="proactive.css?v=6"><script src="proactive.js?v=6" defer></script></head>
 <body class="leadership proactive-page">
 <header class="site-header"><a class="brand" href="index.html"><span class="brand-icon">A</span><span>AURALIS<small>ENTERPRISE</small></span></a><nav aria-label="Main navigation"><a href="index.html#architecture">Architecture</a><a href="index.html#genesis-story">Genesis</a><a href="index.html#agents">Agents</a><a href="live-demo.html">Live demo</a><a href="proactive.html">Proactive support</a><a href="scaling.html">Scaling</a><a href="technical.html">Technical details</a></nav><a class="header-cta" href="index.html">Home</a></header>
 <main class="proactive-main">
@@ -37,24 +37,31 @@
 </aside>
 </section>
 <section id="telemetry-architecture" class="telemetry-section" aria-labelledby="telemetry-title">
-<h2 id="telemetry-title">How Auralis knows there is a problem</h2>
-<p>One common event pipeline can receive signals from many applications. The following three independent sample products ran through a real OpenTelemetry Collector on a local machine.</p>
+<h2 id="telemetry-title">One Auralis. Multiple applications.</h2>
+<p class="telemetry-intro">Applications report problems as they happen. Auralis uses a common telemetry pipeline to detect them, apply an approved repair and check whether it worked.</p>
+<div class="telemetry-map">
+<h3>How alerts reach Auralis</h3>
+<div class="telemetry-pipeline" aria-label="Applications report failures to OpenTelemetry Collector, which forwards events to the gateway and queue for Auralis to act on.">
+<div class="telemetry-node"><strong>Product applications</strong><small>Report failures using the OpenTelemetry SDK</small></div>
+<span aria-hidden="true">→</span>
+<div class="telemetry-node"><strong>OpenTelemetry Collector</strong><small>Collects and forwards the alerts</small></div>
+<span aria-hidden="true">→</span>
+<div class="telemetry-node"><strong>Event gateway &amp; queue</strong><small>Identifies the affected app and customer</small></div>
+<span aria-hidden="true">→</span>
+<div class="telemetry-node telemetry-brain"><strong>Auralis</strong><small>Detects, repairs and verifies</small></div>
+</div>
+<div class="telemetry-scale"><strong>What if there are 50 applications?</strong><p>Reuse the same pipeline. Each app needs its own failure signals and approved repair instructions. Existing monitoring tools can join through adapters.</p></div>
+</div>
+<div class="telemetry-proof">
+<h3>Three applications. One common pipeline.</h3>
+<p>We tested these three sample services with an actual OpenTelemetry Collector running locally.</p>
 <div class="telemetry-products">
-<article><h3>File sync</h3><p>Copy a local file and check its contents.</p><small id="proof-sync">Loading recorded evidence…</small></article>
-<article><h3>Document export</h3><p>Generate an HTML report and verify it.</p><small id="proof-document">Loading recorded evidence…</small></article>
-<article><h3>Notification service</h3><p>Write and verify a local message draft; no email sent.</p><small id="proof-notification">Loading recorded evidence…</small></article>
+<article><div class="telemetry-case"><h4>File sync</h4><p>Files stopped syncing.</p></div><div class="telemetry-result"><span class="telemetry-result-label">After repair</span><strong id="proof-sync">Checking recorded evidence…</strong><p>Local file copied and contents checked.</p></div></article>
+<article><div class="telemetry-case"><h4>Document export</h4><p>Report generation was blocked.</p></div><div class="telemetry-result"><span class="telemetry-result-label">After repair</span><strong id="proof-document">Checking recorded evidence…</strong><p>HTML report generated and checked.</p></div></article>
+<article><div class="telemetry-case"><h4>Notification service</h4><p>Message generation was blocked.</p></div><div class="telemetry-result"><span class="telemetry-result-label">After repair</span><strong id="proof-notification">Checking recorded evidence…</strong><p>Local message draft created and checked; no email sent.</p></div></article>
 </div>
-<div class="telemetry-pipeline" aria-label="Telemetry pipeline">
-<div><strong>Product SDK</strong><small>Emits a structured failure event</small></div>
-<span aria-hidden="true">→</span>
-<div><strong>OpenTelemetry Collector</strong><small>Receives and forwards standard OTLP logs</small></div>
-<span aria-hidden="true">→</span>
-<div><strong>Event gateway &amp; queue</strong><small>Routes by product and demo customer</small></div>
-<span aria-hidden="true">→</span>
-<div><strong>Auralis</strong><small>Detects repeated failures, repairs and verifies</small></div>
+<div class="telemetry-foot"><p>Sample applications and synthetic data only. Production monitoring adapters, durable queues and customer identity mapping remain enterprise pilot work.</p><a href="telemetry-evidence.json">View captured execution evidence ↗</a></div>
 </div>
-<div class="telemetry-notes"><article><h3>For 50 applications</h3><p>Standardize service identifiers and business events once. Connect existing monitoring tools through approved adapters instead of replacing them. Reuse the same gateway and Auralis policy; authorize each product's repair separately.</p></article><article><h3>What is proven</h3><p>The real local OpenTelemetry SDK and Collector delivered three isolated product streams, including fresh verification events. Prometheus, Alertmanager, enterprise monitoring adapters, durable queues and customer identity mapping remain pilot options.</p></article></div>
-<p class="scope"><a href="telemetry-evidence.json">View captured Collector execution evidence ↗</a></p>
 </section><section class="memory-explainer"><h2>Where Apache Unomi fits</h2><p>Apache Unomi stores customer activity and history. Auralis reads that history, decides what to do and checks the result. Unomi is the customer memory, not the repair tool.</p><p class="scope" id="scope">This public page replays captured execution through a real local OpenTelemetry Collector. The executable POC uses the SDK and OTLP gateway by default, with optional Collector mode. A background worker triggers the repair. Customer history uses SQLite by default. Notifications are drafts; the specialist queue is local, not staffed. The existing <a href="live-demo.html">live Amazon Connect and Apache Unomi integration</a> is separate. Optional local Unomi mode for this proactive journey has not been live-tested.</p></section>
 <noscript><p>JavaScript is required for the customer story. <a href="telemetry-evidence.json">View execution evidence.</a></p></noscript>
 </main></body></html>
